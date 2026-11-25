@@ -13,6 +13,7 @@ local MissionRules = require(Shared.Progression.MissionRules)
 local DailyRewardRules = require(Shared.Progression.DailyRewardRules)
 local AchievementRules = require(Shared.Progression.AchievementRules)
 local ProfileRequestRules = require(Shared.Progression.ProfileRequestRules)
+local ProfileViewRules = require(Shared.Progression.ProfileViewRules)
 local TimeUtil = require(Shared.Util.TimeUtil)
 local ProgressionConfig = require(Shared.Config.ProgressionConfig)
 local MissionConfig = require(Shared.Config.MissionConfig)
@@ -457,6 +458,63 @@ function Phase6Tests.run()
 		end)
 	end)
 
+	TestKit.describe("Profile presentation", function()
+		TestKit.it("summary formats level, XP and acorns", function()
+			local view = ProfileViewRules.summary({
+				status = "ready", level = 7, xpIntoLevel = 30, xpNeeded = 200,
+				currencies = { acorns = 1234 },
+			})
+			TestKit.expectTrue(view.ready, "ready snapshot")
+			TestKit.expectEqual(view.levelText, "LV 7", "level text")
+			TestKit.expectEqual(view.xpText, "30 / 200 XP", "xp text")
+			TestKit.expectEqual(view.acornText, "1,234", "acorn text")
+			TestKit.expectEqual(view.xpRatio, 0.15, "xp ratio")
+		end)
+
+		TestKit.it("summary rejects missing data and clamps a full bar", function()
+			local empty = ProfileViewRules.summary(nil)
+			TestKit.expectFalse(empty.ready, "nil is not ready")
+			TestKit.expectEqual(empty.xpRatio, 0, "nil ratio")
+			local full = ProfileViewRules.summary({
+				status = "ready", level = 2, xpIntoLevel = 500, xpNeeded = 100, currencies = {},
+			})
+			TestKit.expectEqual(full.xpRatio, 1, "overfilled ratio clamps")
+			TestKit.expectEqual(full.acornText, "0", "missing currency")
+		end)
+
+		TestKit.it("daily button reflects claimed and claimable states", function()
+			local ready = ProfileViewRules.dailyButton({
+				status = "ready", dailyReward = { claimedToday = false, eligible = true, nextSlot = 2, nextReward = 35 },
+			})
+			TestKit.expectTrue(ready.enabled, "claimable")
+			TestKit.expectEqual(ready.text, "DAILY +35", "reward text")
+			TestKit.expectEqual(ready.detail, "Day 2 of 7", "slot text")
+			local claimed = ProfileViewRules.dailyButton({
+				status = "ready", dailyReward = { claimedToday = true, eligible = false, nextSlot = 3, nextReward = 45 },
+			})
+			TestKit.expectFalse(claimed.enabled, "claimed is disabled")
+			TestKit.expectEqual(claimed.text, "CLAIMED", "claimed text")
+			TestKit.expectFalse(ProfileViewRules.dailyButton(nil).visible, "no snapshot")
+		end)
+
+		TestKit.it("world progress carries level, lifetime rows and explicit unlocks", function()
+			local progress = ProfileViewRules.worldProgress({
+				status = "ready", level = 4, stats = { totalDistance = 275 },
+				worlds = { unlocked = { city = true } },
+			})
+			TestKit.expectEqual(progress.level, 4, "level")
+			TestKit.expectEqual(progress.lifetimeRows, 275, "rows")
+			TestKit.expectTrue(progress.worlds.unlocked.city, "explicit unlock")
+			TestKit.expectEqual(ProfileViewRules.worldProgress(nil), nil, "no snapshot")
+		end)
+
+		TestKit.it("counts use thousands separators", function()
+			TestKit.expectEqual(ProfileViewRules.formatCount(0), "0", "zero")
+			TestKit.expectEqual(ProfileViewRules.formatCount(999), "999", "three digits")
+			TestKit.expectEqual(ProfileViewRules.formatCount(1000), "1,000", "four digits")
+			TestKit.expectEqual(ProfileViewRules.formatCount(1234567), "1,234,567", "millions")
+		end)
+	end)
 	TestKit.describe("UTC periods", function()
 		TestKit.it("days and weeks align to UTC boundaries", function()
 			TestKit.expectEqual(TimeUtil.utcDay(0), 0, "epoch day")
