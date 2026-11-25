@@ -4,7 +4,7 @@ Living document. Updated at the end of every phase. It exists because the projec
 phone and executed only at the integration gate (`docs/11`), so anything that can only be settled in
 Studio is recorded here as it is found rather than remembered later.
 
-**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, and Phase 6 server Built with a partly wired client (profile mirror, lobby level/acorns, daily claim, live world locks, results progression). No Play-mode verification has occurred. Five suites contain 142 `TestKit.it` cases; all 142 executed in edit mode and passed.
+**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, and Phase 6 server Built with a partly wired client (profile mirror, lobby level/acorns/XP bar, daily claim, live world locks, results progression). No Play-mode verification has occurred. Five suites contain 142 `TestKit.it` cases; all 142 executed in edit mode and passed.
 
 ---
 
@@ -117,7 +117,7 @@ Ordered by how likely they are to matter.
 | S12 | **Blender exports untested.** `meshlib.validate()` is written and both exporters are complete, but neither has been run. The reference cube is hand-authored and correct; the generated meshes are not proven importable | No Blender/Python here | `assets/blender` |
 | S13 | **World scenery inside the playfield.** Three worlds originally placed props at 30 studs, inside the 32-stud field. Now fixed at 38+, with a test — but confirm visually that nothing stands on the road | Fixed, unverified | `WorldConfig.props.bandMin` |
 | S14 | **OBJ materials in Studio.** The OBJ exporter writes MTL references; whether the 3D Importer honours multi-material OBJs is unverified. The FBX path carries material slots explicitly and is the authoritative one for anything multi-material | Unverified | `assets/blender` |
-| S15 | **Phase 6 is only partly visible.** `ProfileController` mirrors `ProfileSync`, the lobby shows level/acorns and claims the daily reward, the world selector reads live locks, and the results card shows XP/level-ups, and the lobby has an XP bar. Level-up animation, daily calendar, missions and achievements still have no UI. Confirm the visible parts are correct and do not imply the missing parts exist | Awaiting Play check | `ReplicatedStorage.Net`, `client/Controllers`, `tools/uicheck.server.lua` |
+| S15 | **Phase 6 is only partly visible.** `ProfileController` mirrors `ProfileSync`, the lobby shows level/acorns and claims the daily reward, the lobby has an XP bar, the world selector reads live locks, and the results card shows XP/level-ups. Level-up animation, daily calendar, missions and achievements still have no UI. Confirm the visible parts are correct and do not imply the missing parts exist | Awaiting Play check | `ReplicatedStorage.Net`, `client/Controllers`, `tools/uicheck.server.lua` |
 | S16 | **Studio memory profiles are not persistence.** An unpublished place cannot reach DataStore, so the server logs a warning and keeps profiles in memory for that Play session. Do not report rejoin persistence from that mode; publish the place or enable Studio API access first | By design | `ProfileStore`, `GameConfig.STUDIO_MEMORY_PROFILES` |
 
 Fix order: confirm S3 on screen (two clients), then S10 (do the worlds feel different?), then S1

@@ -102,8 +102,8 @@ rigs; no uploaded mesh IDs are configured.
 
 The backend is covered by 43 Phase 6 tests (142 total across five suites), all executed in Studio edit mode.
 **The client is now partly wired:** `ProfileController` mirrors `ProfileSync` and sends the legal profile
-requests; the lobby shows level, account acorns, the daily claim and an XP bar, the world selector reads the
-live unlock state, and the results card shows saved XP, level-ups and best-run state. Still missing: level-up
+requests; the lobby shows level, account acorns, the daily claim and an XP bar; the world selector reads the
+live unlock state; and the results card shows saved XP, level-ups and best-run state. Still missing: level-up
 animation, daily calendar, mission panel, achievement panel and a full profile screen. Ownership, equipping, cosmetics,
 offers, purchases, odds, pause, audio and the rest of the planned screens also remain unfinished.
 Phase 8 has not started.
