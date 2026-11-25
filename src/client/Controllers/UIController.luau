@@ -24,6 +24,7 @@ local HUD = require(script.Parent.Parent.UI.Screens.HUD)
 local ResultsScreen = require(script.Parent.Parent.UI.Screens.Results)
 
 local SessionController = require(script.Parent.SessionController)
+local ProfileController = require(script.Parent.ProfileController)
 local InputController = require(script.Parent.InputController)
 
 local UIController = {}
@@ -52,6 +53,7 @@ local cameraViewportConnection = nil
 local currentCameraConnection = nil
 local pendingStartRequest = nil
 local pendingStartAccepted = false
+local profileNotice = false
 local gamepadConnectedConnection = nil
 
 local function cancelTransition(frame: GuiObject)
@@ -292,9 +294,37 @@ end
 local function applyWorldChip()
 	if not lobby then return end
 	local world = WorldConfig.get(SessionController.selectedWorld)
-	local unlocked = WorldUnlock.isUnlocked(world.id, WorldUnlock.EMPTY_PROGRESS)
+	local progress = ProfileController.get()
+	local unlocked = progress ~= nil and WorldUnlock.isUnlocked(world.id, WorldUnlock.progressOf(progress))
 	local playable = (not GameConfig.WORLD_UNLOCK_ENFORCED) or unlocked
 	lobby.setWorld(world, playable, WorldUnlock.describe(world.id))
+end
+
+local function applyProfile(snapshot, status, reason)
+	if lobby then
+		lobby.setProfile(snapshot)
+	end
+	if runSelect then
+		runSelect.setProgress(snapshot)
+	end
+	applyWorldChip()
+	if status ~= "ready" and reason and lobby and lobby.visible() and not pendingStartRequest then
+		lobby.setStatus(reason == "profile_unavailable"
+			and "Progress unavailable. Rejoin to try again."
+			or "Loading your progress…")
+		profileNotice = true
+	elseif status == "ready" and profileNotice then
+		profileNotice = false
+		if lobby and lobby.visible() and not pendingStartRequest then
+			lobby.setStatus(nil)
+		end
+	end
+end
+
+local function profileMessage(): string
+	return ProfileController.status() == "unavailable"
+		and "Progress unavailable. Rejoin to try again."
+		or "Your progress is still loading. Try again in a moment."
 end
 
 local function goHome()
@@ -305,6 +335,11 @@ end
 
 local function startRun(worldId: string?)
 	if pendingStartRequest ~= nil then
+		return
+	end
+	if not ProfileController.isReady() then
+		lobby.setStatus(profileMessage())
+		profileNotice = true
 		return
 	end
 	if worldId and WorldConfig.exists(worldId) then
@@ -383,6 +418,19 @@ function UIController.init()
 		onCustomize = function() changeScreen(customize) end,
 		onShop = function() changeScreen(shop) end,
 		onSettings = function() settings.setSettings(settingsState); changeScreen(settings) end,
+		onDaily = function()
+			if not ProfileController.isReady() or ProfileController.isPending("claim_daily") then
+				return
+			end
+			lobby.setDailyBusy(true)
+			ProfileController.claimDaily()
+			task.delay(5, function()
+				if not ProfileController.isPending("claim_daily") then return end
+				ProfileController.clearPending("claim_daily")
+				lobby.setDailyBusy(false)
+				lobby.setStatus("No response from the server. Check your connection and try again.")
+			end)
+		end,
 	})
 
 	runSelect = RunSelect.create(safeFrame, {
@@ -438,7 +486,7 @@ function UIController.init()
 		end
 	end
 	changeScreen(lobby)
-	applyWorldChip()
+	applyProfile(ProfileController.get(), ProfileController.status(), ProfileController.reason())
 	updateScale()
 
 	local function watchCamera(camera)
@@ -522,6 +570,20 @@ function UIController.start()
 		pendingStartAccepted = false
 		changeScreen(lobby)
 		applyWorldChip()
+	end)
+
+	sessionConnections[#sessionConnections + 1] = ProfileController.updated:Connect(applyProfile)
+	sessionConnections[#sessionConnections + 1] = ProfileController.result:Connect(function(payload)
+		if payload.action ~= "claim_daily" then return end
+		lobby.setDailyBusy(false)
+		if payload.success then
+			lobby.setDailyDetail("Claimed!")
+		else
+			local message = payload.reason == "already_claimed"
+				and "Already claimed today. Come back tomorrow."
+				or "The daily reward could not be claimed. Try again."
+			lobby.setStatus(message)
+		end
 	end)
 end
 

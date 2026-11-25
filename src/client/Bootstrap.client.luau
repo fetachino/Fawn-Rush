@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Controllers = script.Parent.Controllers
 
 local ControllerRegistry = require(Controllers.ControllerRegistry)
+local ProfileController = require(Controllers.ProfileController)
 local SessionController = require(Controllers.SessionController)
 local InputController = require(Controllers.InputController)
 local WorldRenderer = require(Controllers.WorldRenderer)
@@ -21,6 +22,7 @@ local UIController = require(Controllers.UIController)
 
 local registry = ControllerRegistry.new()
 
+registry:register("Profile", ProfileController, 5)
 registry:register("Session", SessionController, 10)
 registry:register("Input", InputController, 20)
 registry:register("World", WorldRenderer, 30)

@@ -98,6 +98,7 @@ function RunSelect.create(parent: Instance, callbacks): any
 
 	local currentIndex = 1
 	local currentId = WorldConfig.DEFAULT
+	local progress = WorldUnlock.EMPTY_PROGRESS
 	local previous = Components.button({
 		name = "PreviousWorld",
 		parent = frame,
@@ -161,9 +162,9 @@ function RunSelect.create(parent: Instance, callbacks): any
 		name.Text = world.name
 		blurb.Text = world.blurb
 		details.Text = ("Traffic %d–%d studs/s   ·   %d-row ramp"):format(world.vMin, world.vMax, world.rampRows)
-		local unlocked = WorldUnlock.isUnlocked(world.id, WorldUnlock.EMPTY_PROGRESS)
+		local unlocked = WorldUnlock.isUnlocked(world.id, progress)
 		local playable = not GameConfig.WORLD_UNLOCK_ENFORCED or unlocked
-		status.Text = playable and "World profile preview · selection is available in this build" or ("Unlock: " .. WorldUnlock.describe(world.id))
+		status.Text = playable and "Unlocked · ready to run" or ("Unlock: " .. WorldUnlock.describe(world.id))
 		start.setEnabled(playable)
 	end
 
@@ -208,6 +209,10 @@ function RunSelect.create(parent: Instance, callbacks): any
 	end
 	function api.setWorld(worldId: string)
 		refresh(worldId)
+	end
+	function api.setProgress(value)
+		progress = value or WorldUnlock.EMPTY_PROGRESS
+		refresh(currentId)
 	end
 	function api.currentWorld(): string
 		return currentId
