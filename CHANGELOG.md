@@ -12,8 +12,8 @@ mode, which does not run `LocalPlayer`, input or rendering.
   `network_unavailable` instead of pretending a send succeeded, and clears a dropped claim so the button
   cannot stay busy forever.
 - **Lobby profile line**: the world label now ends in `LV n · x acorns`, sourced from the saved profile,
-  and a `DAILY +n` button with slot detail claims the daily reward. Claimed and unavailable states disable
-  the button; Play is disabled until the profile is ready.
+  a slim XP bar under it shows progress to the next level, and a `DAILY +n` button with slot detail claims
+  the daily reward. Claimed and unavailable states disable the button; Play is disabled until the profile is ready.
 - **Live world locks**: `RunSelect` reads the profile snapshot instead of `WorldUnlock.EMPTY_PROGRESS`, so a
   server-unlocked world is selectable and a locked world names its requirement. Before this, every world
   except the starter always looked locked in the client even when the server would accept the run.
@@ -21,8 +21,9 @@ mode, which does not run `LocalPlayer`, input or rendering.
   mutating anything, covered by five new tests.
 - **Results progression line**: the run-over card now shows `NEW BEST · LEVEL n · +XP` (or `+XP · +N SAVED`)
   from the server's `progression` payload via the pure `ResultsViewRules`, instead of ignoring it.
-- **`tools/uicheck.server.lua`** builds the lobby and world selector in edit mode and asserts the profile
-  suffix, daily text/detail/enabled states, and locked/unlocked selector states.
+- **`tools/uicheck.server.lua`** builds the lobby, world selector and results card in edit mode and asserts
+  the profile suffix, XP-bar ratio, daily text/detail/enabled states, locked/unlocked selector states and the
+  results progression line.
 
 ### Executed
 
@@ -35,7 +36,7 @@ mode, which does not run `LocalPlayer`, input or rendering.
 
 ### Still missing
 
-XP bar, level-up animation, daily calendar, mission and achievement panels, a full profile screen, and all
+level-up animation, daily calendar, mission and achievement panels, a full profile screen, and all
 Play-mode/input/rendered-layout verification. Claims still mark
 before granting, so a grant failure after the mark is not compensated; the live DataStore and multiplayer
 soak criteria in `docs/08` remain unproven.

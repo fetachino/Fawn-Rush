@@ -102,9 +102,9 @@ rigs; no uploaded mesh IDs are configured.
 
 The backend is covered by 43 Phase 6 tests (142 total across five suites), all executed in Studio edit mode.
 **The client is now partly wired:** `ProfileController` mirrors `ProfileSync` and sends the legal profile
-requests; the lobby shows level and account acorns, offers the daily claim, and the world selector reads the
-live unlock state, and the results card shows saved XP, level-ups and best-run state. Still missing: XP bar,
-level-up animation, daily calendar, mission panel, achievement panel and a full profile screen. Ownership, equipping, cosmetics,
+requests; the lobby shows level, account acorns, the daily claim and an XP bar, the world selector reads the
+live unlock state, and the results card shows saved XP, level-ups and best-run state. Still missing: level-up
+animation, daily calendar, mission panel, achievement panel and a full profile screen. Ownership, equipping, cosmetics,
 offers, purchases, odds, pause, audio and the rest of the planned screens also remain unfinished.
 Phase 8 has not started.
 
@@ -285,8 +285,8 @@ Honest list. These are real limitations of this slice.
 2. **Persistence is server-built; only part of it is visible.** Profiles, XP, saved acorns, missions,
    achievements and daily rewards are implemented and tested. The lobby consumes `ProfileSync` to show
    level, acorns and the daily claim, the world selector reads live unlock state, and the results card shows
-   XP and level-ups. The XP bar, level-up animation, daily calendar, mission panel and achievement panel are
-   still missing, so most progression is not yet claimable or visible in Play. In an unpublished Studio
+   XP and level-ups, and the lobby has an XP bar. The level-up animation, daily calendar, mission panel and
+   achievement panel are still missing, so most progression is not yet claimable or visible in Play. In an unpublished Studio
    place, DataStore is unavailable and the server deliberately falls back to in-memory profiles for that
    Play session only; live servers fail closed instead.
 3. **Presence is built and its rule is tested, but it is unseen.** The server builds one stationary

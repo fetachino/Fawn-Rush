@@ -9,7 +9,7 @@ room with glare on the glass, while a bus is coming. Every rule below is in serv
 all screens or components exist. Current source has the lobby, world selection, HUD, results,
 catalogue/detail, customization shell, shop shell and session-local settings. The lobby now shows level and
 saved acorns and claims the daily reward; world selection reads live unlock state. Pause, quests, a daily
-calendar, XP bar/level-up, leaderboard, events, unlock reveal, full account services and purchase/ownership
+calendar, level-up presentation, leaderboard, events, unlock reveal, full account services and purchase/ownership
 flows are not connected. Code-level layout tests execute, but no screen has been Studio-verified.
 
 ---

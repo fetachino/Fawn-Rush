@@ -254,7 +254,8 @@ protected-band layout test passes at six aspect ratios. Every screen reachable a
 migration, XP/levels, currency gateway, daily rewards, missions, achievements, world-unlock enforcement and
 autosave/final-save lifecycle exist and pass 43 dedicated tests. The client mirrors `ProfileSync`, shows
 level and saved acorns in the lobby, claims the daily reward, disables locked worlds and shows XP/level-ups
-on the results card; XP bar, daily calendar, missions and achievements remain without UI. No exit criterion has been demonstrated
+on the results card and an XP bar sits under the lobby world line; level-up animation, daily calendar,
+missions and achievements remain without UI. No exit criterion has been demonstrated
 in Play.
 
 **Dependencies.** Phase 5 (UI to display it), Phase 2 (server lifecycle).
