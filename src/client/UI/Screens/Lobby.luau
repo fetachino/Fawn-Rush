@@ -123,6 +123,23 @@ function LobbyScreen.create(parent: Instance, callbacks): any
 		font = Theme.fonts.medium, textSize = Theme.type.small, color = Theme.colors.inkLow,
 		position = UDim2.new(0.5, 0, 0.76, 0), anchor = Vector2.new(0.5, 0.5), size = UDim2.new(0.92, 0, 0, 24),
 	})
+	local xpBar = Instance.new("Frame")
+	xpBar.Name = "XPBar"
+	xpBar.AnchorPoint = Vector2.new(0.5, 0.5)
+	xpBar.Size = UDim2.new(0.42, 0, 0, 6)
+	xpBar.Position = UDim2.new(0.5, 0, 0.505, 0)
+	xpBar.BackgroundColor3 = Theme.colors.surface3
+	xpBar.BorderSizePixel = 0
+	xpBar.Visible = false
+	xpBar.Parent = frame
+	Instance.new("UICorner", xpBar).CornerRadius = UDim.new(0, 3)
+	local xpFill = Instance.new("Frame")
+	xpFill.Name = "XPBarFill"
+	xpFill.Size = UDim2.fromScale(0, 1)
+	xpFill.BackgroundColor3 = Theme.colors.gold
+	xpFill.BorderSizePixel = 0
+	xpFill.Parent = xpBar
+	Instance.new("UICorner", xpFill).CornerRadius = UDim.new(0, 3)
 	local startStatus = Components.label({
 		name = "StartStatus", parent = frame, text = "", font = Theme.fonts.medium,
 		textSize = Theme.type.small, color = Theme.colors.warn,
@@ -141,6 +158,7 @@ function LobbyScreen.create(parent: Instance, callbacks): any
 			nameplate.Position = UDim2.new(0.5, 0, 0.60, 0)
 			rarity.Position = UDim2.new(0.5, 0, 0.65, 0)
 			worldLine.Position = UDim2.new(0.5, 0, 0.72, 0)
+			xpBar.Position = UDim2.new(0.5, 0, 0.75, 0)
 			play.Position = UDim2.new(0.5, 0, 0.81, 0)
 			world.Position = UDim2.new(0.14, 0, 0.94, 0)
 			collection.Position = UDim2.new(0.38, 0, 0.94, 0)
@@ -154,7 +172,8 @@ function LobbyScreen.create(parent: Instance, callbacks): any
 			nameplate.Position = UDim2.new(0.32, 0, 0.72, 0)
 			rarity.Position = UDim2.new(0.32, 0, 0.78, 0)
 			worldLine.Position = UDim2.new(0.70, 0, 0.45, 0)
-			play.Position = UDim2.new(0.70, 0, 0.59, 0)
+			xpBar.Position = UDim2.new(0.70, 0, 0.495, 0)
+			play.Position = UDim2.new(0.70, 0, 0.60, 0)
 			world.Position = UDim2.new(0.14, 0, 0.94, 0)
 			collection.Position = UDim2.new(0.38, 0, 0.94, 0)
 			customize.Position = UDim2.new(0.62, 0, 0.94, 0)
@@ -185,6 +204,8 @@ function LobbyScreen.create(parent: Instance, callbacks): any
 		local view = ProfileViewRules.summary(snapshot)
 		profileSuffix = view.ready and (view.levelText .. "  ·  " .. view.acornText .. " acorns") or ""
 		renderWorldLine()
+		xpBar.Visible = view.ready
+		xpFill.Size = UDim2.fromScale(view.ready and view.xpRatio or 0, 1)
 
 		local daily = ProfileViewRules.dailyButton(snapshot)
 		dailyEnabled = daily.enabled

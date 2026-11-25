@@ -35,6 +35,10 @@ assert(text(lobbyHost, "WorldLine"):find("1,234 acorns", 1, true), "acorns are m
 assert(text(lobbyHost, "DailyButton") == "DAILY +35", "daily reward text")
 assert(text(lobbyHost, "DailyDetail") == "Day 2 of 7", "daily slot detail")
 assert(lobbyHost:FindFirstChild("DailyButton", true).Visible, "daily button should be visible")
+local xpBar = lobbyHost:FindFirstChild("XPBar", true)
+local xpFill = lobbyHost:FindFirstChild("XPBarFill", true)
+assert(xpBar and xpBar.Visible, "XP bar is visible with a profile")
+assert(math.abs(xpFill.Size.X.Scale - 0.15) < 0.001, "XP bar ratio")
 lobby.setProfile({
 	status = "ready", level = 7, xpIntoLevel = 30, xpNeeded = 200,
 	currencies = { acorns = 1234 },
@@ -45,6 +49,7 @@ assert(not lobbyHost:FindFirstChild("DailyButton", true).Active, "claimed button
 lobby.layout(Vector2.new(390, 844))
 lobby.setProfile(nil)
 assert(not lobbyHost:FindFirstChild("DailyButton", true).Visible, "daily button hides without a profile")
+assert(not lobbyHost:FindFirstChild("XPBar", true).Visible, "XP bar hides without a profile")
 lobbyHost:Destroy()
 
 local selectHost = host()

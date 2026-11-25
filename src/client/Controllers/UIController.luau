@@ -585,6 +585,9 @@ function UIController.start()
 			lobby.setStatus(message)
 		end
 	end)
+
+	-- A snapshot can arrive while init is still yielding; re-apply the current mirror once.
+	applyProfile(ProfileController.get(), ProfileController.status(), ProfileController.reason())
 end
 
 function UIController.update() end
