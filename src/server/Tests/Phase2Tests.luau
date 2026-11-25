@@ -131,7 +131,10 @@ function Phase2Tests.run()
 		TestKit.it("a vehicle overlaps the tile it is on", function()
 			-- At 7.4s the first vehicle's centre is at x = 0, which is column 0.
 			TestKit.expectTrue(TrafficSim.isHitAt(lane, 0, 0, 7.4), "should hit column 0")
-			TestKit.expectFalse(TrafficSim.isHitAt(lane, 20, 0, 7.4), "should not hit column 5")
+			-- Vehicles are speed * headway = 20 studs apart, so column 5 (x = 20) holds vehicle k = -1.
+			-- Column 2 (x = 8) sits in the gap: 8 studs from one vehicle, 12 from the next.
+			TestKit.expectTrue(TrafficSim.isHitAt(lane, 20, 0, 7.4), "the previous vehicle is at column 5")
+			TestKit.expectFalse(TrafficSim.isHitAt(lane, 8, 0, 7.4), "should not hit column 2, in the gap")
 			TestKit.expectFalse(TrafficSim.isHitAt(lane, 0, -GameConfig.TILE, 7.4), "should not hit the next row")
 		end)
 

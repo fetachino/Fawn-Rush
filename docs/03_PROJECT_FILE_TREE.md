@@ -13,6 +13,7 @@ fawn-rush/
 ├── CHANGELOG.md
 ├── README.md
 ├── default.project.json
+├── rokit.toml
 ├── selene.toml
 ├── stylua.toml
 ├── assets/
@@ -39,13 +40,17 @@ fawn-rush/
 │   ├── 10_REQUIREMENTS_REGISTER.md
 │   ├── 11_PHASE2_VERIFICATION.md
 │   └── 12_STUDIO_HANDOFF.md
+├── tools/
+│   ├── bootcheck.server.lua
+│   └── runtests.server.lua
 └── src/
     ├── shared/
     │   ├── Animation/{AnimationLib,Animator}.luau
     │   ├── Builders/AnimalBuilder.luau
-    │   ├── Config/{AnimalConfig,GameConfig,HazardConfig,UIConfig,WorldConfig}.luau
+    │   ├── Config/{AchievementConfig,AnimalConfig,DailyRewardConfig,GameConfig,HazardConfig,MissionConfig,ProgressionConfig,UIConfig,WorldConfig}.luau
     │   ├── Constants/Net.luau
     │   ├── Net/Remotes.luau
+    │   ├── Progression/{AchievementRules,CurrencyRules,DailyRewardRules,MissionRules,ProfileMigration,ProfileRequestRules,ProfileSchema,XpProgression}.luau
     │   ├── Simulation/{ChunkFormat,ChunkGenerator,Combo,NearMiss,ObstacleSim,PresenceRules,SafePathValidator,Scoring,TrafficSim,WorldUnlock}.luau
     │   ├── Types/GameTypes.luau
     │   ├── Util/{GraphicsTier,GridMath,Logger,PreviewBudget,Rng,Signal}.luau
@@ -53,8 +58,9 @@ fawn-rush/
     ├── server/
     │   ├── Bootstrap.server.luau
     │   ├── Builders/{LobbyBuilder,NameplateBuilder}.luau
-    │   ├── Services/{ChunkService,EnvironmentService,PresenceService,RemoteGate,RunService,ServiceRegistry,ZoneService}.luau
-    │   └── Tests/{Phase2Tests,Phase3Tests,Phase4Tests,Phase5Tests,TestHelpers,TestKit}.luau
+    │   ├── Data/ProfileStore.luau
+    │   ├── Services/{AchievementService,AnimalService,ChunkService,CurrencyService,EnvironmentService,LoginRewardService,MissionService,PlayerDataService,PresenceService,ProgressionService,RemoteGate,RunService,ServiceRegistry,ZoneService}.luau
+    │   └── Tests/{Phase2Tests,Phase3Tests,Phase4Tests,Phase5Tests,Phase6Tests,TestHelpers,TestKit}.luau
     └── client/
         ├── Bootstrap.client.luau
         ├── Builders/VehiclePool.luau
@@ -66,7 +72,7 @@ fawn-rush/
             └── Screens/{Collection,Customize,HUD,Lobby,Results,RunSelect,Settings,Shop}.luau
 ```
 
-The compact brace notation above expands to the individual named `.luau` files shown in the repository. There is no root `tests/` directory, no `rokit.toml`, no `index.html`, and no `UIRoot.luau`.
+The compact brace notation above expands to the individual named `.luau` files shown in the repository. There is no root `tests/` directory, no `index.html`, and no `UIRoot.luau`; `rokit.toml` pins the toolchain.
 
 ---
 
@@ -83,7 +89,7 @@ It also disables automatic character loading and sets `Workspace.StreamingEnable
 
 The client boots controllers through `client/Bootstrap.client.luau` and `ControllerRegistry`. `SessionController` is the client boundary for run remotes; `UIController` constructs native Roblox UI from `client/UI` modules. The server boots services and binds client-originated remotes through `server/Bootstrap.server.luau` and `RemoteGate`. Run state and scoring remain server-authoritative.
 
-Shared simulation and configuration modules supply deterministic traffic, chunks, safe-path checks, world profiles, animal data and the pure HUD layout helpers. `WorldKit` and `AnimalBuilder` create procedural geometry. There are no profile, inventory, currency, purchase, pause, reward or persistence services in the current source tree.
+Shared simulation and configuration modules supply deterministic traffic, chunks, safe-path checks, world profiles, animal data and the pure HUD layout helpers. `WorldKit` and `AnimalBuilder` create procedural geometry. Phase 6 adds server-side profile, currency, progression, mission, achievement, daily-reward and animal services on top of `PlayerDataService`, backed by `ProfileStore`; there are still no inventory, purchase, pause or audio services, and no client consumer for the profile remotes yet.
 
 ---
 

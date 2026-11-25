@@ -1,3 +1,64 @@
+## Phase 6 server verification pass — 2026-11-25
+
+Audited the existing Phase 6 server code, fixed three defects that blocked real use, added a fifth suite,
+and executed every suite for the first time in Studio edit mode. **The Phase 6 client is still not wired.**
+No Play session, no asset upload, no purchase and no live DataStore test are claimed.
+
+### Fixed
+
+- **The seventh daily reward was unreachable.** Claiming slot 7 set `daily.streak = 7`, but schema
+  validation capped the streak at `#REWARDS - 1` (6). The claim's mutation was rejected, the 150-acorn
+  reward could never be paid, and the streak stayed at 6. The upper bound is now `#REWARDS`; migration
+  clamps legacy values to the same range. A regression test covers the seventh claim.
+- **`PresenceService.start` aborted the service registry.** It called `SetAttribute` with `.` on the
+  ReplicatedStorage instance instead of `:`. The registry now starts Presence normally.
+- **An unpublished Studio place could not load any profile.** `GetDataStore` fails there, so every run
+  returned `profile_unavailable`. Studio-only, opt-in (`GameConfig.STUDIO_MEMORY_PROFILES`) in-memory
+  profiles now keep local Play testable after a guarded probe fails. Live servers never use this path and
+  still fail closed. `ProfileStore.mode()` reports `datastore`, `studio_memory` or `unavailable`.
+- Migration now validates and clamps `daily.lastClaimDay`, `streak` (0–7), `cycles` and `totalClaims`
+  instead of trusting a v1 record.
+- Removed a duplicate `PlayerDataService` require and an unused loop variable from `ProgressionService`.
+- Corrected test-only type casts and the `wolfpup` animal id in migration fixtures.
+- `Theme.scaleFor` and `PresenceController` no longer rely on union-typed attribute values; behaviour is
+  unchanged.
+
+### Added — Phase 6 tests
+
+`src/server/Tests/Phase6Tests.luau` adds 35 cases: schema defaults/validation/level mismatch/currency/
+animal/world/clone/snapshot, XP curve boundaries and caps, currency grant/spend, the seven-slot daily
+cycle (including same-day refusal and the old streak-7 bug), mission objectives/world/claim-once/archive,
+achievement metrics, v1 migration/repair/future/corrupt records, session-lease load and save transforms,
+the request envelope, and UTC day/week boundaries.
+
+### Executed
+
+- `rojo build` → `run-in-roblox` suite harness: **134/134 passed** (16 + 41 + 30 + 12 + 35, cumulative).
+- Manual boot harness: all 13 remotes present, registry initialised and started, profile load/save/release
+  round-trip; second server refused as `session_locked`, stranger save refused as `lock_lost`.
+- Service-level reward exercise: daily claim paid 25, same-day claim refused, forced day-7 claim paid 150
+  and persisted streak 7; three completed daily missions claimed once for 105 acorns and 120 XP, reaching
+  level 2 with the 20-acorn level reward; a second claim returned `nothing_ready`.
+- `selene src`: 0 errors, 0 parse errors. `luau-lsp analyze`: remaining diagnostics are style-only
+  (`ImplicitReturn`) plus generated `assets/manifest.json` inference; no source type errors remain.
+
+### Still not done
+
+- Client progression: no profile controller, sync handling, XP/level display, acorn balance, daily
+  calendar, mission or achievement screens. Claim buttons and all Phase 6 UI are absent.
+- Play-mode verification of boot, lobby, HUD, results and device layout.
+- Live DataStore reliability, 16-player `BindToClose` load and the 500-run currency soak (Phase 6 exit
+  criteria 3–5 remain unproven).
+- Known server trade-off: claims mark entries before granting, so a grant that fails after the mutation
+  loses that reward; the final save releases the session lock even when the save fails.
+
+### Status
+
+Phase 6 server: **Built and source-tested**. Phase 6 overall: **Partial** because the player cannot see,
+use or claim any of it yet. Requirements C4–C9 and C12 move from Pending to Partial. Rollup: B 6/5/1,
+C 0/7/5, D 0/0/13, E 0/3/8; overall **6 Built · 15 Partial · 27 Pending · 0 Verified**.
+
+---
 ## Phase 5 follow-up — responsive source completion
 
 A focused source pass completed the responsive layouts and portrait HUD guidance that were still addressable

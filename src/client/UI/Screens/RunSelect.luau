@@ -123,7 +123,8 @@ function RunSelect.create(parent: Instance, callbacks): any
 		end,
 	})
 
-	local start = Components.button({
+	local start
+	start = Components.button({
 		name = "StartRun",
 		parent = frame,
 		text = "START RUN",

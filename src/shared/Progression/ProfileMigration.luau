@@ -7,6 +7,7 @@ local ProfileSchema = require(Shared.Progression.ProfileSchema)
 local XpProgression = require(Shared.Progression.XpProgression)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local AnimalConfig = require(Shared.Config.AnimalConfig)
+local DailyRewardConfig = require(Shared.Config.DailyRewardConfig)
 
 local ProfileMigration = {}
 
@@ -83,6 +84,12 @@ local function migrateV1(old, userId: number, now: number)
 			cycles = tonumber(old.login.cycles) or 0,
 			totalClaims = tonumber(old.login.totalClaims) or 0,
 		} or profile.dailyReward
+	local daily = profile.dailyReward
+	daily.lastClaimDay = math.clamp(math.floor(tonumber(daily.lastClaimDay) or -1), -1, 1000000)
+	daily.streak = math.clamp(math.floor(tonumber(daily.streak) or 0), 0, #DailyRewardConfig.REWARDS)
+	daily.cycles = math.clamp(math.floor(tonumber(daily.cycles) or 0), 0, 2147483647)
+	daily.totalClaims = math.clamp(math.floor(tonumber(daily.totalClaims) or 0), 0, 2147483647)
+
 	profile.cosmetics = type(old.cosmetics) == "table" and ProfileSchema.clone(old.cosmetics) or profile.cosmetics
 	profile.achievements = type(old.achievements) == "table" and ProfileSchema.clone(old.achievements) or {}
 	profile.schemaVersion = ProfileSchema.CURRENT_VERSION

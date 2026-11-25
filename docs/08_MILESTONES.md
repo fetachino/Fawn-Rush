@@ -19,9 +19,10 @@ Effort is for a single developer; the real schedule assumes two in parallel from
 | 9 | Audio, VFX, polish | 14 | 114 |
 | 10 | Testing, optimisation, release | 16 | 130 |
 
-**Current position.** Phase 1 is complete; Phases 2, 3 and 4 are source-built but not Studio-verified
-(Phase 4 still lacks its required binary mesh exports); Phase 5 is **Partial**. No phase has been
-Studio-verified. Development continues without per-phase Studio runs; see "Development posture" below.
+**Current position.** Phase 1 is complete; Phases 2, 3 and 4 are source-built but not Play-verified
+(Phase 4 still lacks its required binary mesh exports); Phase 5 is **Partial**; Phase 6's server is
+**Built and source-tested** but its client is not wired, so Phase 6 is **Partial**. The five automated
+suites (134 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
 
 ---
 
@@ -160,7 +161,7 @@ car, see a results screen, and retry. No UI polish, no data persistence beyond a
 
 **Closes prompt requirements:** B1. **Status:** Built and code-reviewed; not Studio-verified. Adds 13
 species, a 13-state animation system, six new hazard families, near misses and combos, jumps, and lobby
-presence. The Phase 3 suite is written but unexecuted.
+presence. The Phase 3 suite is executed in the current test harness; its 41 cases pass, but visual and gameplay behaviour remain Play-verification work.
 
 **Objective.** The deer feels alive; the twelve other animals exist and are playable; the full hazard
 roster is implemented and validated.
@@ -227,13 +228,13 @@ unbuilt screens exist. The register records the remaining subsets and blockers.
 scaling and viewport/text-scale reflow APIs wired for every currently implemented screen; top-band portrait rotate
 guidance with geometry assertions; button/touch feedback, reduced-motion gates for direct camera/UI effects
 and session-local text scaling; lobby and collection previews with a four-lease cap; gamepad initial
-selection; visible run-start outcomes; and a Studio-boot Phase 5 suite. Source is wired but unexecuted.
+selection; visible run-start outcomes; and a Phase 5 suite that now runs in the executed suite harness.
 
 **Not met.** Many planned screens and component types are absent; collection ownership/equip, real shop
-offers/odds/purchases, pause, missions, rewards and profile-backed settings are disconnected. Rendered
+offers/odds/purchases, pause, mission/reward UI and profile-backed settings are disconnected. Rendered
 screen layouts, cutouts, camera sightlines and accessibility still need Studio/device review; touch FOV stays
 at 70 to avoid risking lateral hazard visibility before calibration. Blender exports remain outstanding
-from Phase 4. Phase 6 and Phase 8 work has not started.
+from Phase 4. Phase 6 server data now exists but has no UI consumer; Phase 8 has not started.
 
 **Exit criteria.** Every button in `05` §4.1 has all seven states implemented and demonstrated. The
 protected-band layout test passes at six aspect ratios. Every screen reachable and back-navigable on a
@@ -248,12 +249,18 @@ protected-band layout test passes at six aspect ratios. Every screen reachable a
 
 **Objective.** Real saving, real economy, real progression. Nothing in this phase may be faked.
 
+**Status: Partial — server Built and source-tested; client not wired.** The profile store, schema and
+migration, XP/levels, currency gateway, daily rewards, missions, achievements, world-unlock enforcement and
+autosave/final-save lifecycle exist and pass 35 dedicated tests. Nothing in Phase 6 is visible or claimable
+in the client yet, and no exit criterion has been demonstrated in Play.
+
 **Dependencies.** Phase 5 (UI to display it), Phase 2 (server lifecycle).
 
-**Files.** `server/Data/{ProfileStore,SchemaMigration}.luau`,
-`server/Services/{PlayerDataService,CurrencyService,ProgressService,MissionService,AchievementService,LoginRewardService,SettingsService}.luau`,
-`shared/Config/{EconomyConfig,MissionConfig,AchievementConfig}.luau`,
-`shared/Util/{ProfileUtil,TimeUtil}.luau`.
+**Files.** `server/Data/ProfileStore.luau`;
+`server/Services/{PlayerDataService,CurrencyService,ProgressionService,MissionService,AchievementService,LoginRewardService,AnimalService}.luau`;
+`shared/Progression/{ProfileSchema,ProfileMigration,XpProgression,CurrencyRules,MissionRules,AchievementRules,DailyRewardRules,ProfileRequestRules}.luau`;
+`shared/Config/{ProgressionConfig,MissionConfig,AchievementConfig,DailyRewardConfig,AnimalConfig}.luau`;
+`shared/Util/TimeUtil.luau`; `server/Tests/Phase6Tests.luau`.
 
 **Exit criteria.**
 1. Load → play → leave → rejoin retains currency, XP, level, records, missions, settings.
@@ -265,9 +272,17 @@ protected-band layout test passes at six aspect ratios. Every screen reachable a
 6. Mission progress only increments from server events (a remote fuzzer that tries to report progress
    is ignored).
 
-**Note on honesty.** DataStore reliability can only be *proven* on a published server. Phase 6 exit
-criteria are met in Studio against the real DataStore APIs; the `[LIVE]` verification pass happens in
-Phase 10 and is a release blocker.
+**What has actually been demonstrated.** Source tests cover schema/migration, XP caps, currency arithmetic,
+the seven-slot daily cycle, mission rotation and exactly-once claims, achievement metrics, session-lease
+transforms and the request envelope. A boot harness exercised load/save/release and refusal of a second
+session. Criterion 2's live-error injection, criterion 4's 16-player load and criterion 5's 500-run soak
+have **not** been run.
+
+**Note on honesty.** DataStore reliability can only be *proven* on a published server. In an unpublished
+Studio place the adapter deliberately uses in-memory profiles for that session (clearly logged), which is
+convenient for Play testing but is **not** persistence and must not be mistaken for criterion 1. Publish a
+test place or enable Studio API access before claiming persistence; the `[LIVE]` pass remains a release
+blocker.
 
 ---
 

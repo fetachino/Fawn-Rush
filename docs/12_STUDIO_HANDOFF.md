@@ -4,7 +4,7 @@ Living document. Updated at the end of every phase. It exists because the projec
 phone and executed only at the integration gate (`docs/11`), so anything that can only be settled in
 Studio is recorded here as it is found rather than remembered later.
 
-**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, and Phase 5 Partial. No Studio verification has occurred. Four suites contain 99 written `TestKit.it` cases; 0 executed.
+**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, and Phase 6 server Built but its client unwired. No Play-mode verification has occurred. Five suites contain 134 `TestKit.it` cases; all 134 executed in edit mode and passed.
 
 ---
 
@@ -35,19 +35,21 @@ rojo serve
    `StarterPlayer.StarterPlayerScripts.Client` appear in the Explorer.
 4. Press **Play** (F5) and open the **Output** window immediately.
 
-When all tests pass, the four suites should print cumulative `TestKit.report()` lines like these (other
-boot messages may interleave; this is an expected shape, not a recorded run):
+When all tests pass, the five suites print cumulative `TestKit.report()` lines. The last edit-mode run
+printed the first four totals and ended at 134/134; Play should reproduce them (other boot messages may
+interleave):
 
 ```
 [tests] PASSED 16/16
 [tests] PASSED 57/57
 [tests] PASSED 87/87
 [tests] PASSED 99/99
+[tests] PASSED 134/134
 ```
 
-Phase 2 prints a 50-chunk generation timing and retry count before its report. Record the actual values
-from Output; no timing or passing result is known yet. If any suite reports failures or a require/runtime
-error interrupts the sequence, record the actual failure and which later suites did not run.
+Phase 2 prints a 50-chunk generation timing and retry count before its report. The edit-mode pass did not
+record trustworthy Play timings, so record the Play values. If any suite reports failures or a
+require/runtime error interrupts the sequence, record the actual failure and which later suites did not run.
 
 If the test blocks do not appear, the suites did not load — check for a red require error first.
 
@@ -101,7 +103,7 @@ Ordered by how likely they are to matter.
 
 | # | Item | Why it is open | Where it lives |
 |---|---|---|---|
-| S1 | **Pose quality is unverified.** The 13 states are mathematically defined and have written, unexecuted source checks for joint coverage and finite angles, but whether they *read* as a deer running is an art question | Needs eyes | `AnimationLib` |
+| S1 | **Pose quality is unverified.** The 13 states are mathematically defined and their source checks for joint coverage and finite angles now execute and pass, but whether they *read* as a deer running is an art question | Needs eyes | `AnimationLib` |
 | S2 | **Camera behaviour without a Humanoid.** Roblox's default player module may log warnings | No character by design | README known issue 6 |
 | S3 | **Resolved in the closure audit.** Presence models carry `OwnerUserId` and `InRun`; `PresenceRules` hides own and in-run models; `PresenceController` applies it | — | Closed — confirm on screen with two clients (P3-11) |
 | S4 | **Train spawn position.** Trains use a widened overhang; verify they enter from off-screen rather than popping in | Geometry needs looking at | `ChunkGenerator.makeRailLane` |
@@ -115,6 +117,8 @@ Ordered by how likely they are to matter.
 | S12 | **Blender exports untested.** `meshlib.validate()` is written and both exporters are complete, but neither has been run. The reference cube is hand-authored and correct; the generated meshes are not proven importable | No Blender/Python here | `assets/blender` |
 | S13 | **World scenery inside the playfield.** Three worlds originally placed props at 30 studs, inside the 32-stud field. Now fixed at 38+, with a test — but confirm visually that nothing stands on the road | Fixed, unverified | `WorldConfig.props.bandMin` |
 | S14 | **OBJ materials in Studio.** The OBJ exporter writes MTL references; whether the 3D Importer honours multi-material OBJs is unverified. The FBX path carries material slots explicitly and is the authoritative one for anything multi-material | Unverified | `assets/blender` |
+| S15 | **Phase 6 is invisible.** The server saves and awards XP/currency/missions/daily rewards, but no client controller reads `ProfileSync` or sends `ProfileRequest`. Confirm nothing in the HUD/results implies saved progression until the client pass lands | Awaiting client work | `ReplicatedStorage.Net`, `client/Controllers` |
+| S16 | **Studio memory profiles are not persistence.** An unpublished place cannot reach DataStore, so the server logs a warning and keeps profiles in memory for that Play session. Do not report rejoin persistence from that mode; publish the place or enable Studio API access first | By design | `ProfileStore`, `GameConfig.STUDIO_MEMORY_PROFILES` |
 
 Fix order: confirm S3 on screen (two clients), then S10 (do the worlds feel different?), then S1
 (pose quality), then the rest.
@@ -148,9 +152,14 @@ Defects found by code inspection. Studio will add its own once the gate runs.
 | Phase 5 audit | S18 | S3 | Preview lifecycle | Lobby preview failure had no fallback; Collection described every failure as budget exhaustion; setup failures could leak preview resources | **Source-corrected** — differentiated fallback copy, lease release and protected setup cleanup. Not executed or Studio-verified |
 | Phase 5 audit | S19 | S3 | Run start | Repeated starts could restart an active server run; malformed/unknown worlds fell back to default; timeout could leave a local request pending | **Source-corrected** — client/server duplicate guards, request validation/results and timeout cleanup. Not executed or Studio-verified |
 | Phase 5 audit | S20 | S3 | HUD geometry | Portrait rotate guidance was removed to avoid covering the protected road band | **Source-corrected** — guidance occupies a tested top-band slot right of score; touch FOV remains 70 to preserve lateral hazard view pending Studio calibration |
-| Phase 5 audit | S21 | S3 | Responsive/accessibility | Source layouts, focus, touch feedback and settings were not rendered on a device | **Partially source-corrected** — viewport layout APIs now cover and are wired for every implemented screen; device/cutout, accessibility review and all 99 test executions remain open |
+| Phase 5 audit | S21 | S3 | Responsive/accessibility | Source layouts, focus, touch feedback and settings were not rendered on a device | **Partially source-corrected** — viewport layout APIs now cover and are wired for every implemented screen; device/cutout and accessibility review remain open; the suites now execute, Play verification does not |
 | Phase 5 final review | S22 | S3 | Touch HUD | Several layout scales produced D-pad targets below the 44 px minimum | **Source-corrected** — compact touch controls use a bottom row and cross controls meet the target floor; test scenarios expanded. Not executed or Studio-verified |
 | Phase 5 follow-up | S23 | S3 | Reduced motion | Camera shake, flashes and pickup particles were not tied to the session-local setting | **Source-corrected** — these direct effects are suppressed when reduced motion is enabled; ambient weather/character motion and rendered accessibility remain Studio review items |
+| Phase 6 audit | P1 | **S2** | Progression | Claiming daily slot 7 set `streak = 7`, which schema validation rejected, so the 150-acorn reward could never be paid and the streak stayed at 6 | **Fixed and tested** — upper bound is `#REWARDS`; migration clamps legacy values; regression test claims slot 7 |
+| Phase 6 audit | P2 | **S2** | Boot | `PresenceService.start` called `SetAttribute` with `.` on an Instance and aborted the service registry | **Fixed and smoke-tested** — colon call; registry initialises and starts |
+| Phase 6 audit | P3 | S3 | Studio testing | An unpublished place cannot use DataStore, so every Studio run failed `profile_unavailable` | **Fixed as a Studio-only test aid** — guarded in-memory fallback with a loud warning; live servers still fail closed |
+| Phase 6 audit | P4 | S3 | Migration | Migrated daily fields (`lastClaimDay`, `streak`, `cycles`, `totalClaims`) were copied without validation | **Fixed** — clamped against the reward schedule |
+| Phase 6 audit | P5 | S4 | Tests | The Phase 6 server had no suite; the day-7 bug survived because nothing exercised the claim path | **Fixed** — 35 cases added; 134/134 executed in edit mode |
 
 ---
 

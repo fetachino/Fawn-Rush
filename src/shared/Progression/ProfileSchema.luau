@@ -209,7 +209,7 @@ function ProfileSchema.validate(profile, expectedUserId: number?): { string }
 
 	local daily = profile.dailyReward
 	if type(daily) ~= "table" or not isInteger(daily.lastClaimDay, -1, 1000000)
-		or not isInteger(daily.streak, 0, #DailyRewardConfig.REWARDS - 1)
+		or not isInteger(daily.streak, 0, #DailyRewardConfig.REWARDS)
 		or not isInteger(daily.cycles, 0, ProgressionConfig.MAX_TOTAL_XP)
 		or not isInteger(daily.totalClaims, 0, ProgressionConfig.MAX_TOTAL_XP) then
 		errors[#errors + 1] = "dailyReward is invalid"

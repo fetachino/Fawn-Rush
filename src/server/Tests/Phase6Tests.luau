@@ -1,0 +1,472 @@
+--!nonstrict
+-- Phase 6: profile schema, persistence transforms, XP curve, currencies, missions, daily rewards,
+-- achievements, request envelopes and migration. Pure logic only; no DataStore writes.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local TestKit = require(script.Parent.TestKit)
+local ProfileSchema = require(Shared.Progression.ProfileSchema)
+local ProfileMigration = require(Shared.Progression.ProfileMigration)
+local XpProgression = require(Shared.Progression.XpProgression)
+local CurrencyRules = require(Shared.Progression.CurrencyRules)
+local MissionRules = require(Shared.Progression.MissionRules)
+local DailyRewardRules = require(Shared.Progression.DailyRewardRules)
+local AchievementRules = require(Shared.Progression.AchievementRules)
+local ProfileRequestRules = require(Shared.Progression.ProfileRequestRules)
+local TimeUtil = require(Shared.Util.TimeUtil)
+local ProgressionConfig = require(Shared.Config.ProgressionConfig)
+local MissionConfig = require(Shared.Config.MissionConfig)
+local DailyRewardConfig = require(Shared.Config.DailyRewardConfig)
+local AchievementConfig = require(Shared.Config.AchievementConfig)
+local ProfileStore = require(script.Parent.Parent.Data.ProfileStore)
+
+local Phase6Tests = {}
+
+local BASE_NOW = 1700000000
+
+local function newProfile(userId: number?)
+	return ProfileSchema.defaults(userId or 1001, BASE_NOW)
+end
+
+local function expectValid(profile, label: string)
+	local errors = ProfileSchema.validate(profile, profile.userId)
+	TestKit.expectEqual(#errors, 0, label .. ": " .. table.concat(errors, "; "))
+end
+
+local function claimDays(startState, count: number, firstDay: number)
+	local state = startState
+	local amounts = {}
+	for index = 1, count do
+		local ok, updated, amount = DailyRewardRules.claim(state, firstDay + index - 1)
+		TestKit.expectTrue(ok, "daily claim " .. tostring(index) .. " should be eligible")
+		state = updated
+		amounts[#amounts + 1] = amount
+	end
+	return state, amounts
+end
+
+function Phase6Tests.run()
+	TestKit.describe("Profile schema", function()
+		TestKit.it("a fresh profile is valid and owns only the starter animal", function()
+			local profile = newProfile()
+			expectValid(profile, "fresh profile")
+			TestKit.expectEqual(profile.level, 1, "fresh level")
+			TestKit.expectEqual(profile.totalXP, 0, "fresh XP")
+			TestKit.expectTrue(profile.animals.owned.deer, "deer owned")
+			TestKit.expectEqual(profile.animals.selected, "deer", "starter selection")
+			TestKit.expectTrue(profile.worlds.unlocked.greenwood, "starting world")
+		end)
+
+		TestKit.it("a profile is bound to its DataStore key", function()
+			local profile = newProfile(77)
+			local errors = ProfileSchema.validate(profile, 78)
+			TestKit.expectAtLeast(#errors, 1, "wrong user id must be rejected")
+		end)
+
+		TestKit.it("a level that disagrees with total XP is rejected", function()
+			local profile = newProfile()
+			profile.totalXP = 5000
+			profile.level = 1
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, 1001), 1, "stale level")
+			profile.level = XpProgression.levelForXP(5000)
+			expectValid(profile, "matching level")
+		end)
+
+		TestKit.it("out-of-range currencies and animals are rejected", function()
+			local profile = newProfile()
+			profile.currencies.acorns = ProgressionConfig.MAX_CURRENCY + 1
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, 1001), 1, "currency over cap")
+			profile.currencies.acorns = 1.5
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, 1001), 1, "fractional currency")
+			profile.currencies.acorns = 0
+			profile.animals.owned.dragon = true
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, 1001), 1, "unknown animal")
+			profile.animals.owned.dragon = nil
+			profile.animals.selected = "wolfpup"
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, 1001), 1, "unowned selection")
+		end)
+
+		TestKit.it("the starting world cannot be removed", function()
+			local profile = newProfile()
+			profile.worlds.unlocked.greenwood = nil
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, 1001), 1, "missing starting world")
+		end)
+
+		TestKit.it("clones do not share nested tables", function()
+			local profile = newProfile()
+			local copy = ProfileSchema.clone(profile)
+			copy.currencies.acorns = 99
+			copy.animals.owned.wolfpup = true
+			copy.stats.perWorld.greenwood.runs = 5
+			TestKit.expectEqual(profile.currencies.acorns, 0, "original currency")
+			TestKit.expectEqual(profile.animals.owned.wolf, nil, "original animals")
+			TestKit.expectEqual(profile.stats.perWorld.greenwood.runs, 0, "original per-world stats")
+		end)
+
+		TestKit.it("the client snapshot carries level, XP and daily state", function()
+			local profile = newProfile()
+			profile.totalXP = XpProgression.xpToNextLevel(1)
+			profile.level = 2
+			profile.achievements.distance_50 = { progress = 50, complete = true, claimed = false }
+			local snapshot = ProfileSchema.toClientSnapshot(profile, BASE_NOW)
+			TestKit.expectEqual(snapshot.level, 2, "snapshot level")
+			TestKit.expectEqual(snapshot.xpIntoLevel, 0, "snapshot XP into level")
+			TestKit.expectEqual(snapshot.xpNeeded, XpProgression.xpToNextLevel(2), "snapshot XP needed")
+			TestKit.expectEqual(snapshot.achievements.ready, 1, "ready achievements")
+			TestKit.expectEqual(snapshot.dailyReward.nextSlot, 1, "first daily slot")
+			TestKit.expectTrue(snapshot.dailyReward.eligible, "first daily claim eligible")
+		end)
+	end)
+
+	TestKit.describe("XP curve", function()
+		TestKit.it("each level costs more than the last", function()
+			local previous = 0
+			for level = 1, ProgressionConfig.MAX_LEVEL - 1 do
+				local cost = XpProgression.xpToNextLevel(level)
+				TestKit.expectTrue(cost > previous, "cost must increase at level " .. tostring(level))
+				previous = cost
+			end
+		end)
+
+		TestKit.it("level boundaries are exact", function()
+			local first = XpProgression.xpToNextLevel(1)
+			local second = XpProgression.xpToNextLevel(2)
+			TestKit.expectEqual(XpProgression.levelForXP(first - 1), 1, "one XP short of level 2")
+			TestKit.expectEqual(XpProgression.levelForXP(first), 2, "exactly level 2")
+			TestKit.expectEqual(XpProgression.levelForXP(first + second), 3, "exactly level 3")
+			local level, into, needed = XpProgression.progress(first + 10)
+			TestKit.expectEqual(level, 2, "progress level")
+			TestKit.expectEqual(into, 10, "progress into level")
+			TestKit.expectEqual(needed, second, "progress needed")
+		end)
+
+		TestKit.it("the level cap holds at the maximum XP", function()
+			TestKit.expectAtMost(XpProgression.levelForXP(ProgressionConfig.MAX_TOTAL_XP), ProgressionConfig.MAX_LEVEL, "level cap")
+			local level, into, needed = XpProgression.progress(ProgressionConfig.MAX_TOTAL_XP)
+			TestKit.expectEqual(level, ProgressionConfig.MAX_LEVEL, "capped level")
+			TestKit.expectEqual(into, 0, "capped remainder")
+			TestKit.expectEqual(needed, 0, "capped requirement")
+		end)
+
+		TestKit.it("a run's XP is capped per source and per run", function()
+			local huge = XpProgression.xpForRun({
+				rows = 100000, nearMisses = 100000, collectibles = 100000, successful = true,
+			})
+			local maximum = ProgressionConfig.MAX_DISTANCE_XP_PER_RUN
+				+ ProgressionConfig.MAX_NEAR_MISS_XP_PER_RUN * ProgressionConfig.XP_PER_NEAR_MISS
+				+ ProgressionConfig.MAX_COLLECTIBLE_XP_PER_RUN * ProgressionConfig.XP_PER_COLLECTIBLE
+				+ ProgressionConfig.SUCCESSFUL_RUN_XP
+			TestKit.expectEqual(huge, maximum, "every source capped")
+			TestKit.expectAtMost(huge, ProgressionConfig.MAX_XP_PER_RUN, "per-run cap")
+			TestKit.expectEqual(XpProgression.xpForRun({ rows = 10 }), 10, "distance only")
+			TestKit.expectEqual(
+				XpProgression.xpForRun({ rows = 10, successful = true }),
+				XpProgression.xpForRun({ rows = 10 }),
+				"too-short bank gains no completion bonus"
+			)
+		end)
+	end)
+
+	TestKit.describe("Currency rules", function()
+		TestKit.it("grants stop at the cap and report the overflow", function()
+			local balance, granted, overflow = CurrencyRules.grant(ProgressionConfig.MAX_CURRENCY - 2, 5, ProgressionConfig.MAX_CURRENCY)
+			TestKit.expectEqual(balance, ProgressionConfig.MAX_CURRENCY, "capped balance")
+			TestKit.expectEqual(granted, 2, "granted amount")
+			TestKit.expectEqual(overflow, 3, "overflow")
+			local same, zero = CurrencyRules.grant(10, 0, 100)
+			TestKit.expectEqual(same, 10, "invalid grant keeps balance")
+			TestKit.expectEqual(zero, 0, "invalid grant grants nothing")
+		end)
+
+		TestKit.it("spending rejects invalid or unaffordable amounts", function()
+			TestKit.expectFalse(CurrencyRules.spend(10, 11, 100), "insufficient funds")
+			TestKit.expectFalse(CurrencyRules.spend(10, -1, 100), "negative amount")
+			TestKit.expectFalse(CurrencyRules.spend(10, 2.5, 100), "fractional amount")
+			local ok, balance = CurrencyRules.spend(10, 10, 100)
+			TestKit.expectTrue(ok, "exact spend succeeds")
+			TestKit.expectEqual(balance, 0, "spent balance")
+		end)
+	end)
+
+	TestKit.describe("Daily rewards", function()
+		TestKit.it("the seven-slot schedule cycles and counts a completed cycle", function()
+			local state, amounts = claimDays({ lastClaimDay = -1, streak = 0, cycles = 0, totalClaims = 0 }, 7, 100)
+			for index = 1, 7 do
+				TestKit.expectEqual(amounts[index], DailyRewardConfig.REWARDS[index], "slot " .. tostring(index))
+			end
+			TestKit.expectEqual(state.streak, 7, "streak after seven claims")
+			TestKit.expectEqual(state.cycles, 1, "completed cycles")
+			TestKit.expectEqual(state.totalClaims, 7, "total claims")
+			local ok, wrapped, amount = DailyRewardRules.claim(state, 107)
+			TestKit.expectTrue(ok, "eighth claim eligible")
+			TestKit.expectEqual(amount, DailyRewardConfig.REWARDS[1], "eighth claim wraps to slot 1")
+			TestKit.expectEqual(wrapped.streak, 1, "streak wraps")
+			TestKit.expectEqual(wrapped.cycles, 1, "cycles do not double count")
+		end)
+
+		TestKit.it("a second claim on the same UTC day is refused", function()
+			local ok, first = DailyRewardRules.claim({ lastClaimDay = -1, streak = 0 }, 200)
+			TestKit.expectTrue(ok, "first claim")
+			local again, updated, reason = DailyRewardRules.claim(first, 200)
+			TestKit.expectFalse(again, "same-day claim")
+			TestKit.expectEqual(updated, nil, "no state returned")
+			TestKit.expectEqual(reason, "already_claimed", "refusal reason")
+		end)
+
+		TestKit.it("missed days keep the schedule slot", function()
+			local state = { lastClaimDay = -1, streak = 0, cycles = 0, totalClaims = 0 }
+			local _, first = DailyRewardRules.claim(state, 300)
+			local ok, updated, amount = DailyRewardRules.claim(first, 310)
+			TestKit.expectTrue(ok, "late claim eligible")
+			TestKit.expectEqual(amount, DailyRewardConfig.REWARDS[2], "late claim advances one slot")
+			TestKit.expectEqual(updated.streak, 2, "streak after a gap")
+		end)
+
+		TestKit.it("a seven-claim streak is a valid persisted profile", function()
+			local profile = newProfile()
+			profile.dailyReward = claimDays(profile.dailyReward, 7, 400)
+			TestKit.expectEqual(profile.dailyReward.streak, 7, "seventh slot persisted")
+			expectValid(profile, "day-seven profile")
+			local snapshot = ProfileSchema.toClientSnapshot(profile, (400 + 8) * 86400)
+			TestKit.expectEqual(snapshot.dailyReward.nextSlot, 1, "next slot wraps")
+			TestKit.expectEqual(snapshot.dailyReward.nextReward, DailyRewardConfig.REWARDS[1], "wrapped reward")
+		end)
+	end)
+
+	TestKit.describe("Mission rules", function()
+		TestKit.it("a fresh period starts every mission at zero", function()
+			local state = MissionRules.newState(MissionConfig.DAILY, 10)
+			TestKit.expectEqual(#MissionConfig.DAILY, 3, "daily mission count")
+			for _, entry in pairs(state.entries) do
+				TestKit.expectEqual(entry.progress, 0, "fresh progress")
+				TestKit.expectFalse(entry.complete, "fresh complete")
+			end
+		end)
+
+		TestKit.it("progress only advances its own objective and caps at target", function()
+			local state = MissionRules.newState(MissionConfig.DAILY, 10)
+			MissionRules.apply(state, { rows = 60, collectibles = 2, nearMisses = 5 })
+			TestKit.expectEqual(state.entries.daily_distance.progress, 60, "distance progress")
+			TestKit.expectEqual(state.entries.daily_collectibles.progress, 2, "collectible progress")
+			TestKit.expectTrue(state.entries.daily_near_misses.complete, "near-miss mission complete")
+			MissionRules.apply(state, { rows = 500 })
+			TestKit.expectEqual(state.entries.daily_distance.progress, 100, "distance capped at target")
+			TestKit.expectTrue(state.entries.daily_distance.complete, "distance complete")
+			MissionRules.apply(state, { rows = 500 })
+			TestKit.expectEqual(state.entries.daily_distance.progress, 100, "complete mission does not overflow")
+		end)
+
+		TestKit.it("world missions only credit their own world", function()
+			local state = MissionRules.newState(MissionConfig.WEEKLY, 10)
+			MissionRules.apply(state, { rows = 500, worldId = "city" })
+			TestKit.expectEqual(state.entries.weekly_greenwood.progress, 0, "other world ignored")
+			TestKit.expectEqual(state.entries.weekly_distance.progress, 500, "global distance credited")
+			MissionRules.apply(state, { rows = 500, worldId = "greenwood" })
+			TestKit.expectEqual(state.entries.weekly_greenwood.progress, 200, "world distance capped")
+			TestKit.expectTrue(state.entries.weekly_greenwood.complete, "world mission complete")
+		end)
+
+		TestKit.it("ready missions pay exactly once", function()
+			local state = MissionRules.newState(MissionConfig.DAILY, 10)
+			MissionRules.apply(state, { rows = 100, collectibles = 12, nearMisses = 5 })
+			local reward, count = MissionRules.claimReady(state)
+			TestKit.expectEqual(count, 3, "three missions paid")
+			TestKit.expectEqual(reward.acorns, 30 + 35 + 40, "mission acorns")
+			TestKit.expectEqual(reward.xp, 40 + 35 + 45, "mission XP")
+			local again, secondCount = MissionRules.claimReady(state)
+			TestKit.expectEqual(secondCount, 0, "no double payment")
+			TestKit.expectEqual(again.acorns, 0, "no second acorns")
+			TestKit.expectEqual(MissionRules.readyCount(state), 0, "ready count clears")
+		end)
+
+		TestKit.it("a period roll archives unclaimed completions for later payment", function()
+			local state = MissionRules.newState(MissionConfig.DAILY, 10)
+			MissionRules.apply(state, { rows = 100 })
+			local rolled, changed = MissionRules.ensure(state, MissionConfig.DAILY, 11)
+			TestKit.expectTrue(changed, "period rolled")
+			TestKit.expectEqual(#rolled.pending, 1, "one archived mission")
+			TestKit.expectEqual(rolled.entries.daily_distance.progress, 0, "new period resets progress")
+			local reward, count = MissionRules.claimReady(rolled)
+			TestKit.expectEqual(count, 1, "archived mission paid")
+			TestKit.expectEqual(reward.acorns, 30, "archived acorns")
+			TestKit.expectEqual(#rolled.pending, 0, "archive cleared")
+		end)
+
+		TestKit.it("a same-period ensure is a no-op", function()
+			local state = MissionRules.newState(MissionConfig.DAILY, 10)
+			local same, changed = MissionRules.ensure(state, MissionConfig.DAILY, 10)
+			TestKit.expectFalse(changed, "no roll")
+			TestKit.expectEqual(same, state, "state identity preserved")
+		end)
+	end)
+
+	TestKit.describe("Achievements", function()
+		TestKit.it("the catalog is unique and fully mapped to a known metric", function()
+			local known = {
+				bestDistance = true, totalNearMisses = true, standardAnimalsOwned = true,
+				level = true, worldsUnlocked = true, totalRuns = true,
+			}
+			local seen = {}
+			TestKit.expectEqual(#AchievementConfig.LIST, 34, "achievement count")
+			for _, definition in ipairs(AchievementConfig.LIST) do
+				TestKit.expectFalse(seen[definition.id] == true, "duplicate id " .. definition.id)
+				seen[definition.id] = true
+				TestKit.expectTrue(known[definition.metric] == true, "unknown metric " .. tostring(definition.metric))
+				TestKit.expectTrue(definition.target > 0, "positive target " .. definition.id)
+				TestKit.expectEqual(AchievementConfig.get(definition.id), definition, "catalog lookup")
+			end
+		end)
+
+		TestKit.it("profile counters map to achievement progress", function()
+			local profile = newProfile()
+			profile.stats.bestDistance = 120
+			profile.stats.totalNearMisses = 9
+			profile.stats.totalRuns = 4
+			profile.level = 3
+			profile.animals.owned.wolfpup = true
+			profile.worlds.unlocked.city = true
+			TestKit.expectEqual(AchievementRules.progressFor("bestDistance", profile), 120, "distance metric")
+			TestKit.expectEqual(AchievementRules.progressFor("totalNearMisses", profile), 9, "near-miss metric")
+			TestKit.expectEqual(AchievementRules.progressFor("totalRuns", profile), 4, "runs metric")
+			TestKit.expectEqual(AchievementRules.progressFor("level", profile), 3, "level metric")
+			TestKit.expectEqual(AchievementRules.progressFor("standardAnimalsOwned", profile), 2, "collection metric")
+			TestKit.expectEqual(AchievementRules.progressFor("worldsUnlocked", profile), 2, "world metric")
+			TestKit.expectEqual(AchievementRules.progressFor("unknown", profile), 0, "unknown metric")
+		end)
+	end)
+
+	TestKit.describe("Migration and persistence transforms", function()
+		TestKit.it("a v1 record migrates to a valid current profile", function()
+			local old = {
+				schemaVersion = 1,
+				currencies = { acorns = 120, acornsEarned = 300 },
+				totalXP = 350,
+				ownedAnimals = { deer = true, wolfpup = true, dragon = true },
+				unlockedWorlds = { greenwood = true, city = true, nowhere = true },
+				stats = { bestDistance = 40, totalRuns = 2 },
+				dailyReward = { lastClaimDay = 100, streak = 9, cycles = 2, totalClaims = 9 },
+			}
+			local profile, reason, migrated = ProfileMigration.migrate(old, 55, BASE_NOW)
+			TestKit.expectTrue(profile ~= nil, "migration refused: " .. tostring(reason))
+			TestKit.expectTrue(migrated, "migration reported")
+			expectValid(profile, "migrated profile")
+			TestKit.expectEqual(profile.schemaVersion, ProfileSchema.CURRENT_VERSION, "current version")
+			TestKit.expectEqual(profile.currencies.acorns, 120, "acorns preserved")
+			TestKit.expectEqual(profile.level, XpProgression.levelForXP(350), "level recomputed")
+			TestKit.expectTrue(profile.animals.owned.wolfpup, "known animal preserved")
+			TestKit.expectEqual(profile.animals.owned.dragon, nil, "unknown animal dropped")
+			TestKit.expectTrue(profile.worlds.unlocked.city, "known world preserved")
+			TestKit.expectEqual(profile.worlds.unlocked.nowhere, nil, "unknown world dropped")
+			TestKit.expectEqual(profile.dailyReward.streak, #DailyRewardConfig.REWARDS, "streak repaired")
+		end)
+
+		TestKit.it("future and corrupt records are refused, never replaced", function()
+			local future, futureReason = ProfileMigration.migrate({ schemaVersion = 99 }, 1, BASE_NOW)
+			TestKit.expectEqual(future, nil, "future record refused")
+			TestKit.expectEqual(futureReason, "future_schema", "future reason")
+			local corrupt, corruptReason = ProfileMigration.migrate("not a table", 1, BASE_NOW)
+			TestKit.expectEqual(corrupt, nil, "non-table refused")
+			TestKit.expectEqual(corruptReason, "invalid_profile", "corrupt reason")
+			local broken, brokenReason = ProfileMigration.migrate({ schemaVersion = 2, totalXP = "lots" }, 1, BASE_NOW)
+			TestKit.expectEqual(broken, nil, "invalid current record refused")
+			TestKit.expectTrue(string.find(tostring(brokenReason), "invalid_profile") == 1, "invalid reason")
+		end)
+
+		TestKit.it("a new record loads with a session lease", function()
+			local transform, outcome = ProfileStore.makeLoadTransform(55, "session-a", 1000)
+			local record = transform(nil)
+			TestKit.expectTrue(record ~= nil, "new record created")
+			TestKit.expectEqual(record.profile.userId, 55, "record user")
+			TestKit.expectEqual(record.lock.sessionId, "session-a", "lease owner")
+			TestKit.expectEqual(record.lock.expiresAt, 1000 + ProgressionConfig.SESSION_LOCK_SECONDS, "lease expiry")
+			TestKit.expectEqual(outcome().kind, "loaded", "load outcome")
+		end)
+
+		TestKit.it("a live lease blocks another server and an expired lease does not", function()
+			local owner, ownerOutcome = ProfileStore.makeLoadTransform(55, "session-a", 1000)
+			local record = owner(nil)
+			TestKit.expectEqual(ownerOutcome().kind, "loaded", "owner load")
+			local second, secondOutcome = ProfileStore.makeLoadTransform(55, "session-b", 1100)
+			TestKit.expectEqual(second(record), nil, "live lease blocks")
+			TestKit.expectEqual(secondOutcome().kind, "locked", "blocked outcome")
+			local takeover, takeoverOutcome = ProfileStore.makeLoadTransform(55, "session-b", 5000)
+			local taken = takeover(record)
+			TestKit.expectTrue(taken ~= nil, "expired lease is taken over")
+			TestKit.expectEqual(taken.lock.sessionId, "session-b", "new lease owner")
+			TestKit.expectEqual(takeoverOutcome().kind, "loaded", "takeover outcome")
+		end)
+
+		TestKit.it("malformed records are refused without writing", function()
+			local transform, outcome = ProfileStore.makeLoadTransform(55, "session-a", 1000)
+			TestKit.expectEqual(transform("garbage"), nil, "non-table record refused")
+			TestKit.expectEqual(outcome().kind, "invalid_record", "non-table outcome")
+			local badLock, badLockOutcome = ProfileStore.makeLoadTransform(55, "session-a", 1000)
+			TestKit.expectEqual(badLock({ profile = {}, lock = { sessionId = 5 } }), nil, "bad lease refused")
+			TestKit.expectEqual(badLockOutcome().kind, "invalid_lock", "bad lease outcome")
+		end)
+
+		TestKit.it("saves require the current lease and stay valid", function()
+			local load = ProfileStore.makeLoadTransform(55, "session-a", 1000)
+			local record = load(nil)
+			local save = ProfileStore.makeSaveTransform(record.profile, "session-a", 1200)
+			local saved = save(record)
+			TestKit.expectTrue(saved ~= nil, "owner save accepted")
+			TestKit.expectEqual(saved.lock.expiresAt, 1200 + ProgressionConfig.SESSION_LOCK_SECONDS, "lease refreshed")
+			local stranger = ProfileStore.makeSaveTransform(record.profile, "session-b", 1200)
+			TestKit.expectEqual(stranger(record), nil, "stranger save refused")
+			local brokenProfile = ProfileSchema.clone(record.profile)
+			brokenProfile.totalXP = 5000
+			local invalid = ProfileStore.makeSaveTransform(brokenProfile, "session-a", 1200)
+			TestKit.expectEqual(invalid(record), nil, "invalid profile refused")
+			local validAgain = ProfileStore.makeSaveTransform(record.profile, "session-a", 1200)
+			TestKit.expectTrue(validAgain(record) ~= nil, "valid profile accepted")
+		end)
+
+		TestKit.it("release clears the lease only for its owner", function()
+			local load = ProfileStore.makeLoadTransform(55, "session-a", 1000)
+			local record = load(nil)
+			local stranger = ProfileStore.makeReleaseTransform("session-b")
+			TestKit.expectEqual(stranger(record), nil, "stranger release refused")
+			local owner = ProfileStore.makeReleaseTransform("session-a")
+			local released = owner(record)
+			TestKit.expectTrue(released ~= nil, "owner release accepted")
+			TestKit.expectEqual(released.lock, nil, "lease cleared")
+			TestKit.expectEqual(released.profile.userId, 55, "profile preserved")
+		end)
+	end)
+
+	TestKit.describe("Profile request envelope", function()
+		TestKit.it("accepts sync and unlock requests", function()
+			local syncOk, sync = ProfileRequestRules.validate({ action = "sync", requestId = 1 })
+			TestKit.expectTrue(syncOk, "sync accepted")
+			TestKit.expectEqual(sync.action, "sync", "sync action")
+			local unlockOk, unlock = ProfileRequestRules.validate({ action = "unlock_animal", requestId = 2, id = "deer" })
+			TestKit.expectTrue(unlockOk, "unlock accepted")
+			TestKit.expectEqual(unlock.id, "deer", "unlock id")
+		end)
+
+		TestKit.it("rejects extra, missing and malformed fields", function()
+			TestKit.expectFalse(ProfileRequestRules.validate({ action = "sync", requestId = 1, xp = 999 }), "extra field")
+			TestKit.expectFalse(ProfileRequestRules.validate({ action = "sync" }), "missing request id")
+			TestKit.expectFalse(ProfileRequestRules.validate({ action = "sync", requestId = 0 }), "zero request id")
+			TestKit.expectFalse(ProfileRequestRules.validate({ action = "sync", requestId = 1.5 }), "fractional request id")
+			TestKit.expectFalse(ProfileRequestRules.validate({ action = "sync", requestId = 2147483648 }), "oversized request id")
+			TestKit.expectFalse(ProfileRequestRules.validate({ action = "claim_daily", requestId = 1, id = "x" }), "unexpected id")
+			TestKit.expectFalse(ProfileRequestRules.validate({ action = "unlock_animal", requestId = 1, id = string.rep("a", 25) }), "oversized id")
+			TestKit.expectFalse(ProfileRequestRules.validate({ action = "grant_acorns", requestId = 1 }), "unknown action")
+		end)
+	end)
+
+	TestKit.describe("UTC periods", function()
+		TestKit.it("days and weeks align to UTC boundaries", function()
+			TestKit.expectEqual(TimeUtil.utcDay(0), 0, "epoch day")
+			TestKit.expectEqual(TimeUtil.utcDay(86399), 0, "last second of day zero")
+			TestKit.expectEqual(TimeUtil.utcDay(86400), 1, "first second of day one")
+			TestKit.expectEqual(TimeUtil.utcWeek(0), 0, "epoch week")
+			TestKit.expectEqual(TimeUtil.utcWeek(4 * 86400), 1, "first Monday starts week one")
+			TestKit.expectEqual(TimeUtil.utcWeek(10 * 86400), 1, "Sunday stays in its week")
+		end)
+	end)
+end
+
+return Phase6Tests

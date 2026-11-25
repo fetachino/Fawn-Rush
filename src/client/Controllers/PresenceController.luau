@@ -34,9 +34,11 @@ local function applyVisibility(model: Instance)
 		return
 	end
 
+	local ownerId = model:GetAttribute(OWNER_ATTRIBUTE)
+	local inRun = model:GetAttribute(IN_RUN_ATTRIBUTE)
 	local show = PresenceRules.shouldRender(
-		model:GetAttribute(OWNER_ATTRIBUTE),
-		model:GetAttribute(IN_RUN_ATTRIBUTE),
+		type(ownerId) == "number" and ownerId or nil,
+		type(inRun) == "boolean" and inRun or nil,
 		localUserId
 	)
 

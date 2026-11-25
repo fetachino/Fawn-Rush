@@ -28,12 +28,13 @@ If P1–P4 fail, stop: this is a setup problem, not a code problem.
 
 ## 1. Gate A — automated suite
 
-Press Play. With `RUN_TESTS_ON_BOOT` enabled, the server runs Phase 2, 3, 4 and 5 suites in order.
+Press Play. With `RUN_TESTS_ON_BOOT` enabled, the server runs Phase 2, 3, 4, 5 and 6 suites in order.
 
-**Expected from source counts:** 16, 41, 30 and 12 `TestKit.it` cases respectively (99 total by the end
-of Phase 5). These are written cases, not executed tests. `TestKit.report()` runs after each suite and
-shares one counter, so an all-passing boot should report cumulative totals of 16/16, 57/57, 87/87 and
-99/99. Record the actual Output verbatim; these expected totals are not a recorded result.
+**Expected from source counts:** 16, 41, 30, 12 and 35 `TestKit.it` cases respectively (134 total).
+`TestKit.report()` shares one counter, so an all-passing boot reports cumulative totals of 16/16, 57/57,
+87/87, 99/99 and 134/134. The same suites were last executed in Studio edit mode via `run-in-roblox`,
+where they printed `passed=134 failed=0`. **This is still not a Play-mode sign-off:** record the Play
+Output verbatim below and tick the manual checks.
 
 | # | Assertion group | Expected | Pass |
 |---|---|---|---|

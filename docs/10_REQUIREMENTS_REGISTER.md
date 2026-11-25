@@ -51,7 +51,7 @@ and a full release pass in Phase 10.
 |---|---|---|---|---|
 | B1 | Original, polished character presentation | 3, 4 | **Built** | 13 species from config with real proportions, explicit joint pivots and a 13-state animation system (`AnimationLib`, `Animator`). The Phase 3 closure audit confirmed a single CFrame writer and added state-coverage, finite-angle and idle-fallback assertions. Phase 4 built the Blender pipeline that will replace the primitive rigs, but no mesh exists yet. Verified when the states of `docs/01` §6.2 are seen playing and `01` §6.3 passes on a phone |
 | B2 | Professional home screen | 5 | **Partial** | Lobby has logo, tagline, PLAY, world label, animal name/rarity, and a procedural preview. Missing: currency/profile header, level ring, notification dots, and much of the specified navigation. |
-| B3 | Complete responsive UI | 5 | **Built** | Every implemented screen now exposes viewport-driven reflow, including catalogue grid columns, safe-frame-aware sizing and portrait/compact layouts; HUD portrait guidance is in the top strip. Source geometry checks are written, not executed. Device-cutout and rendered-layout review remain Studio-only; unbuilt screens are not implied complete. |
+| B3 | Complete responsive UI | 5 | **Built** | Every implemented screen now exposes viewport-driven reflow, including catalogue grid columns, safe-frame-aware sizing and portrait/compact layouts; HUD portrait guidance is in the top strip. Source geometry checks now execute. Device-cutout and rendered-layout review remain Studio-only; unbuilt screens are not implied complete. |
 | B4 | Desktop hover effects | 5 | **Built** | `UI/Components.luau` MouseEnter/Leave → 1.03 scale + colour tween. Verified when observed on desktop in Studio |
 | B5 | Mobile touch feedback | 5 | **Built** | Press states fire on `InputBegan` (touch and mouse); D-pad has its own press animation. Verified on device emulation |
 | B6 | Button animations and transitions | 5 | **Partial** | Button state feedback, cancellable slide/scale transitions, loading feedback and a visible run-start failure state with inline reason exist. Missing fade, modal system, complete state demonstration and device verification. |
@@ -90,17 +90,17 @@ placeholder text. Both are checked at the Phase 5 exit.
 | C1 | Animal collection | 7 | **Pending** | 13 animals ownable, equippable, persisted; collection screen |
 | C2 | Character rarity | 7 | **Pending** | 7 tiers with distinct colour **and shape** and unlock presentation (`01` §9.2) |
 | C3 | Cosmetic inventory | 7 | **Pending** | 10 slots, ~58 items, equip/unequip, fit warnings, loadouts |
-| C4 | XP and levels | 6 | **Pending** | `Scoring.xpForRun` exists; curve, level rewards, world gates, level-up UI |
-| C5 | Daily and weekly missions | 6 | **Pending** | 3 daily / 5 weekly, server-incremented from validated events, claim flow |
-| C6 | Daily rewards | 6 | **Pending** | 7-day calendar that advances only on claim; no streak reset |
-| C7 | Achievements | 6 | **Pending** | ~34 across 6 categories, progress, claims, platform badges (id 0 until configured) |
-| C8 | Best-distance tracking | 6 | **Partial** | Per-session best computed in `RunService.finish` and shown on results. Missing: persistence, per-world best, leaderboards |
-| C9 | Unlockable worlds | 4, 6 | **Partial** | Five worlds, their difficulty profiles and the unlock rule (`WorldUnlock`) are built; the lobby chip previews requirements. Missing: a real profile to check against, and enforcement (`GameConfig.WORLD_UNLOCK_ENFORCED`, Phase 6) |
+| C4 | XP and levels | 6 | **Partial** | Shared `XpProgression` curve to level 100, server-only `awardXP`, per-source/per-run caps, level-up acorn reward and world gates are implemented and covered by Phase 6 tests. Missing: all client presentation (XP bar, level, level-up moment) and live tuning. |
+| C5 | Daily and weekly missions | 6 | **Partial** | 3 daily / 5 weekly missions, UTC period rotation, archived unclaimed rewards, server-only progress from validated run events and exactly-once claims are implemented and tested. Missing: mission screen, claim button and any client notification. |
+| C6 | Daily rewards | 6 | **Partial** | Seven-slot claim schedule, one claim per UTC day, no streak reset on a missed day, and the slot-7 schema bug fixed; service-level test paid days 1 and 7 (25 and 150 acorns). Missing: calendar UI and claim entry point. |
+| C7 | Achievements | 6 | **Partial** | 34 definitions across six metrics, evaluation on profile load and run end, exactly-once claims and tests. Platform badge IDs remain `0`, so badge awards stay disabled; no achievements UI. |
+| C8 | Best-distance tracking | 6 | **Partial** | Best distance and per-world records are persisted in the profile; `RunState.bestRows` merges session and saved best, and the results card shows `NEW PERSONAL BEST`. Missing: a numeric best display for non-record runs, per-world best UI and leaderboards. |
+| C9 | Unlockable worlds | 4, 6 | **Partial** | Five worlds and the unlock rule are built; the server now enforces `WORLD_UNLOCK_ENFORCED` against the saved profile and refuses locked-world runs. Missing: the client selector still reads static config rather than the profile snapshot, so the lobby can disagree with the server. |
 | C10 | Collection completion rewards | 7 | **Pending** | Rewards at set thresholds (per rarity tier, per world) |
 | C11 | Seasonal events | 8 | **Pending** | Event framework, limited cosmetics that return annually, world spotlight modifier |
-| C12 | Persistent player progression | 6 | **Pending** | Session-locked DataStore, schema v1, migration, `BindToClose` save. `BindToClose` hook exists and is empty |
+| C12 | Persistent player progression | 6 | **Partial** | Schema v2 with v1 migration/validation, session-lease DataStore adapter with retry/backoff, autosave, level/currency/mission/achievement/animal state and `BindToClose` save are implemented and tested. In unpublished Studio the adapter deliberately uses in-memory profiles. Missing: live DataStore proof, client status UI and the 16-player/500-run soak. |
 
-**Built 0 · Partial 2 · Pending 10 · Verified 0**
+**Built 0 · Partial 7 · Pending 5 · Verified 0**
 
 **Non-negotiable for C:** no mechanic may punish a returning player, and no limited-time item may be
 required for normal progression (`docs/01` §18).
@@ -139,11 +139,11 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 
 | ID | Requirement | Phase | Status | Evidence / acceptance to reach Verified |
 |---|---|---|---|---|
-| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 99 `TestKit.it` cases across four suites (16 Phase 2, 41 Phase 3, 30 Phase 4, 12 Phase 5), plus the 15-step gate checklist, are written but unexecuted. Gate: `docs/11` |
+| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 134 `TestKit.it` cases across five suites (16/41/30/12/35) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
 | E2 | UI navigation testing | 10 | **Pending** | Every screen reachable and back-navigable on a 6-inch phone |
 | E3 | Mobile and desktop testing | 10 | **Pending** | Four device tiers, touch + keyboard + gamepad, portrait and landscape menus |
 | E4 | Multiplayer testing | 10 | **Pending** | 16 simulated players, no interference, no zone or profile leak |
-| E5 | Data persistence testing | 10 (after 6) | **Pending** | Load/leave/rejoin; refusal on failure; no defaults over good data; lock contention |
+| E5 | Data persistence testing | 10 (after 6) | **Pending** | Edit-mode harness proved load/save/release, second-server refusal and lock-loss refusal against the adapter, but in Studio memory mode, not a published DataStore. Load/leave/rejoin, failure injection, default-overwrite and real lock contention remain untested. |
 | E6 | Purchase testing | 10 (after 8) | **Pending** | Receipt replay, cancel, unknown product, player leaves mid-purchase |
 | E7 | Exploit testing | 10 (start 3) | **Pending** | The 20-case suite in `docs/09` §3. E1/E5/E11/E13/E14 are release blockers |
 | E8 | Performance testing | 10 | **Pending** | Budgets in `docs/09` §5.2 on four tiers; solver p99 ≤ 6 ms |
@@ -160,10 +160,10 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 | Prompt | Built | Partial | Pending | Verified | Total |
 |---|---|---|---|---|---|
 | B — Visuals & UX | 6 | 5 | 1 | 0 | 12 |
-| C — Progression | 0 | 2 | 10 | 0 | 12 |
+| C — Progression | 0 | 7 | 5 | 0 | 12 |
 | D — Monetization | 0 | 0 | 13 | 0 | 13 |
 | E — QA & polish | 0 | 3 | 8 | 0 | 11 |
-| **Total** | **6** | **10** | **32** | **0** | **48** |
+| **Total** | **6** | **15** | **27** | **0** | **48** |
 
 **Change log** — append one row per status change. Never edit history.
 
@@ -180,6 +180,12 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 | Phase 5 audit | B8 | Partial → Built | Lobby and catalogue previews use the shared, budgeted procedural preview; performance remains unmeasured |
 | Phase 5 audit | B9 | Pending → Partial | Catalogue/detail and empty shop tabs exist; ownership, offers, odds and purchases are absent |
 | Phase 5 follow-up | B3 | Partial → Built | Responsive layout APIs now cover every implemented screen and are wired to viewport changes; portrait HUD guidance has source geometry. Device/cutout and rendered-layout checks remain pending and B3 is not Verified |
+| Phase 6 audit | C4 | Pending → Partial | Shared XP curve, server-only award, caps, level reward and world gates implemented and tested; client presentation absent |
+| Phase 6 audit | C5 | Pending → Partial | 3 daily / 5 weekly missions, UTC rotation, archive and exactly-once claims implemented and tested; no mission UI |
+| Phase 6 audit | C6 | Pending → Partial | Seven-slot daily schedule, no reset on a miss, slot-7 claim fixed and tested; no calendar UI |
+| Phase 6 audit | C7 | Pending → Partial | 34 achievements, load/run-end evaluation, claims and tests; badge IDs unconfigured; no UI |
+| Phase 6 audit | C12 | Pending → Partial | Schema v2/migration, session-lease DataStore adapter, autosave and BindToClose save implemented and adapted-tested; live proof and client status absent |
+| Phase 6 audit | E1 | Pending (unchanged) | 134 cases across five suites executed in Studio edit mode, 134/134; no Play-mode gameplay checklist yet |
 
 ---
 
@@ -197,8 +203,8 @@ makes that checkable in review.
 | `Services/RemoteGate.luau` | rate limiting + payload validation for every remote | D6, D11, D12 and every new remote |
 | `Services/RunService.luau` | steps, collision, collectibles, score, death | C4, C8, D5, D8 — XP, best distance and Double Acorns read from here |
 | `Simulation/Scoring.luau` | score and XP formulas | C4 — do not re-derive XP elsewhere |
-| `Services/PlayerDataService.luau` (planned Phase 6; not present) | the future sole writer of a profile | C1–C12, D1–D13 — currency and ownership must go through it |
-| `Services/CurrencyService.luau` (planned Phase 6; not present) | every future grant and spend | C4, C6, D5, D7 — no other module may touch a balance |
+| `Services/PlayerDataService.luau` | the sole writer of a loaded profile | C1–C12, D1–D13 — currency and ownership must go through it |
+| `Services/CurrencyService.luau` | every grant and spend, with server-owned sources/sinks | C4, C6, D5, D7 — no other module may touch a balance |
 | `docs/09` exploit suite | the attack list | E7 — new remotes add a row, not a new suite |
 
 ---

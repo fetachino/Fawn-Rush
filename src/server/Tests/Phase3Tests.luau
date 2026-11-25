@@ -577,7 +577,7 @@ function Phase3Tests.run()
 
 		TestKit.it("a model with no owner is never rendered", function()
 			TestKit.expectFalse(PresenceRules.shouldRender(nil, false, 42), "unowned model")
-			TestKit.expectFalse(PresenceRules.shouldRender("42", false, 42), "malformed owner")
+			TestKit.expectFalse(PresenceRules.shouldRender("42" :: any, false, 42), "malformed owner")
 		end)
 	end)
 

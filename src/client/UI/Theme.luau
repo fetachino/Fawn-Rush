@@ -25,8 +25,11 @@ Theme.reducedMotion = false
 Theme.textScale = 1
 
 function Theme.scaleFor(viewport: Vector2 | number, viewportWidth: number?): number
-	local size = typeof(viewport) == "Vector2" and viewport or Vector2.new(viewportWidth or viewport, viewport)
-	return UIConfig.scaleFor(size)
+	if typeof(viewport) == "Vector2" then
+		return UIConfig.scaleFor(viewport :: Vector2)
+	end
+	local width = viewportWidth or (viewport :: number)
+	return UIConfig.scaleFor(Vector2.new(width, viewport :: number))
 end
 
 function Theme.breakpointFor(viewport: Vector2): string

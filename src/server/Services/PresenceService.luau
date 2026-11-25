@@ -18,8 +18,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local WorldConfig = require(Shared.Config.WorldConfig)
 local AnimalBuilder = require(Shared.Builders.AnimalBuilder)
 
-local NameplateBuilder = require(script.Parent.NameplateBuilder)
-local RunService = require(script.Parent.Services.RunService)
+local NameplateBuilder = require(script.Parent.Parent.Builders.NameplateBuilder)
+local RunService = require(script.Parent.RunService)
 
 local PresenceService = {}
 
@@ -150,7 +150,7 @@ function PresenceService.start()
 	end)
 
 	-- Phase 7 calls this when the equipped animal changes.
-	game:GetService("ReplicatedStorage").SetAttribute("PresenceReady", true)
+	game:GetService("ReplicatedStorage"):SetAttribute("PresenceReady", true)
 end
 
 -- Rebuilds one player's lobby model. Safe to call before the player has presence.

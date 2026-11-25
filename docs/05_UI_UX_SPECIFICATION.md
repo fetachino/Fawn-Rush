@@ -293,8 +293,9 @@ carousel once unlocked.
 - Jump: a circular 96 px button bottom-right, present only in worlds where jumping does something.
 - The central band (from 22% to 78% of screen height) is reserved: **no persistent HUD may enter it.**
   `UIConfig.hudLayout()` supplies the same pixel rectangles used by HUD layout and code-level checks;
-  these checks cover nine scenarios across eight viewport sizes, including safe insets, but remain
-  unexecuted and do not replace Studio rendering review. There is no pause button/service in the current HUD.
+  these checks cover nine scenarios across eight viewport sizes, including safe insets; they now execute
+  in the suite harness but do not replace Studio rendering review. There is no pause button/service in the
+  current HUD.
 
 ### 5.4 Pause
 
@@ -443,8 +444,8 @@ Screen regions in the run:
 
 The Phase 5 code-level layout test consumes `UIConfig.hudLayout()` rectangles and checks the protected
 band, screen bounds, touch-target sizes and portrait guidance clearance across the six original ratios plus
-compact landscape (844×390), a portrait safe-inset case and a 320×400 compact portrait case. It is written,
-not executed; actual device geometry remains unverified.
+compact landscape (844×390), a portrait safe-inset case and a 320×400 compact portrait case. It now executes in
+the suite harness; actual device geometry remains unverified.
 
 ### 7.3 Tutorial
 

@@ -305,8 +305,10 @@ a nil-safe read; `ProfileUtil.get(profile, "currencies.acorns", 0)` exists for t
 
 ### 7.2 Session-locked store
 
-`ServerScriptService/Server/Services/Data/ProfileStore.luau` — our own implementation, ~250 lines,
-because the semantics we need are specific and the failure modes are catastrophic if wrong.
+`ServerScriptService/Server/Data/ProfileStore.luau` — our own adapter, because the semantics we need
+are specific and the failure modes are catastrophic if wrong. The source is authoritative for field names
+and constants; the sketch below records the design intent, not the exact implementation (`lock.sessionId`,
+`lock.expiresAt`, `ProfileStore.makeLoadTransform`, 300 s session lock, four attempts at 1/2/4 s).
 
 **Load** (per player, in `PlayerDataService`):
 
