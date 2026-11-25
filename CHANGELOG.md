@@ -1,3 +1,43 @@
+## Phase 6 client slice — 2026-11-25
+
+Connected the first client-facing progression surfaces to the tested server. This is **not** a complete
+Phase 6 client and no Play session is claimed: the modules were constructed and asserted in Studio edit
+mode, which does not run `LocalPlayer`, input or rendering.
+
+### Added
+
+- **`ProfileController`** mirrors every `ProfileSync` snapshot and exposes status/reason plus requests for
+  `claim_daily`, ready missions, ready achievements and animal unlocks. It requests a sync after remotes
+  connect to cover a push sent before the client listener existed, wraps request ids, reports
+  `network_unavailable` instead of pretending a send succeeded, and clears a dropped claim so the button
+  cannot stay busy forever.
+- **Lobby profile line**: the world label now ends in `LV n · x acorns`, sourced from the saved profile,
+  and a `DAILY +n` button with slot detail claims the daily reward. Claimed and unavailable states disable
+  the button; Play is disabled until the profile is ready.
+- **Live world locks**: `RunSelect` reads the profile snapshot instead of `WorldUnlock.EMPTY_PROGRESS`, so a
+  server-unlocked world is selectable and a locked world names its requirement. Before this, every world
+  except the starter always looked locked in the client even when the server would accept the run.
+- **`ProfileViewRules`** projects formatting/button/progress state from a snapshot without granting or
+  mutating anything, covered by five new tests.
+- **`tools/uicheck.server.lua`** builds the lobby and world selector in edit mode and asserts the profile
+  suffix, daily text/detail/enabled states, and locked/unlocked selector states.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **139/139 passed** (cumulative 16, 57, 87, 99, 139).
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true lobby=true worlds=true`.
+- `selene` on the changed files: 0 errors, 0 parse errors. `luau-lsp analyze` reported no diagnostics in
+  the new client/shared files; the only source diagnostic was the pre-existing `SessionController` remote
+  table annotation.
+
+### Still missing
+
+XP bar, level-up presentation, results-card progression summary, daily calendar, mission and achievement
+panels, a full profile screen, and all Play-mode/input/rendered-layout verification. Claims still mark
+before granting, so a grant failure after the mark is not compensated; the live DataStore and multiplayer
+soak criteria in `docs/08` remain unproven.
+
 ## Phase 6 server verification pass — 2026-11-25
 
 Audited the existing Phase 6 server code, fixed three defects that blocked real use, added a fifth suite,

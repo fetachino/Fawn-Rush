@@ -10,7 +10,7 @@ A multiplayer Roblox game about small animals crossing very dangerous places.
 | Platform | Roblox (PC, mobile, tablet, console) |
 | Primary device | Touch, landscape |
 | Engine | Roblox Luau, Rojo 7 source layout |
-| Status | **Phase 6 — server progression implemented and tested; client progression UI not wired; no Play-mode verification** |
+| Status | **Phase 6 — server progression implemented and tested; client profile mirror, lobby level/currency readout, daily claim and live world locks wired; no Play-mode verification** |
 | Code | Roblox Luau source + `default.project.json`. The five server test suites have been executed in Studio edit mode; gameplay, UI and rendered layout have not been Play-tested |
 | Mandatory scope | 48 tracked requirements across Prompts B, C, D, E — see [Requirements Register](docs/10_REQUIREMENTS_REGISTER.md) |
 
@@ -19,7 +19,7 @@ A multiplayer Roblox game about small animals crossing very dangerous places.
 ## What is built
 
 A Roblox source project with gameplay, five world profiles, partial UI foundations, and a
-server-authoritative Phase 6 progression backend. The five TestKit suites (134 cases) have been
+server-authoritative Phase 6 progression backend. The five TestKit suites (139 cases) have been
 executed in Roblox Studio edit mode and pass. **No Play-mode session has been recorded**: the lobby,
 HUD, results card, client controllers and rendered layout remain human-verification work. Phase labels
 distinguish source-built work from Studio-verified work.
@@ -100,11 +100,13 @@ rigs; no uploaded mesh IDs are configured.
 | World unlocks | Server-enforced from the saved profile; runs and XP-gated worlds are refused before they start. |
 | Studio persistence | When an unpublished place cannot reach DataStore, Studio uses an explicitly guarded in-memory store so Play sessions remain testable. It never applies to a live server. |
 
-The backend is covered by 35 Phase 6 tests (134 total across five suites), all executed in Studio edit mode.
-**The client is not wired to it yet:** there is no `ProfileSync`/`ProfileRequest` consumer, XP bar, level-up
-presentation, account balance, daily-reward calendar, mission panel, achievement panel, or profile status
-screen. The results card still shows session values. Ownership, equipping, cosmetics, offers, purchases,
-odds, pause, audio and the rest of the planned screens also remain unfinished. Phase 8 has not started.
+The backend is covered by 40 Phase 6 tests (139 total across five suites), all executed in Studio edit mode.
+**The client is now partly wired:** `ProfileController` mirrors `ProfileSync` and sends the legal profile
+requests; the lobby shows level and account acorns, offers the daily claim, and the world selector reads the
+live unlock state. Still missing: XP bar, level-up presentation, results-card progression summary, daily
+calendar, mission panel, achievement panel and a full profile screen. Ownership, equipping, cosmetics,
+offers, purchases, odds, pause, audio and the rest of the planned screens also remain unfinished.
+Phase 8 has not started.
 
 ---
 
@@ -180,15 +182,16 @@ run-in-roblox --place FawnRush.rbxl --script tools/runtests.server.lua
 this working tree (2026-11-25) printed:
 
 ```
-[runner] FINAL passed=134 failed=0
+[runner] FINAL passed=139 failed=0
 ```
 
-Because `TestKit` uses one shared counter, the per-suite cumulative totals are 16, 57, 87, 99 and 134.
+Because `TestKit` uses one shared counter, the per-suite cumulative totals are 16, 57, 87, 99 and 139.
 This is a real execution, but it is **edit-mode module testing**, not a Play session: client scripts and
 `Bootstrap.server.luau` do not run under `run-in-roblox`. `tools/bootcheck.server.lua` separately initialised the
 service registry and exercised the profile store (`[boot] ok=true`, all 13 remotes present, second-server
-load refused as `session_locked`, owner save succeeded). Play-mode boot, UI and rendered behaviour remain
-unverified.
+load refused as `session_locked`, owner save succeeded). `tools/uicheck.server.lua` constructs the lobby and
+world selector in edit mode and asserts their profile text, daily states and lock states; it cannot click,
+render a frame or run `LocalPlayer`, so Play-mode boot, UI and rendered behaviour remain unverified.
 
 What the suites prove:
 
@@ -275,15 +278,17 @@ document.
 
 Honest list. These are real limitations of this slice.
 
-1. **Edit-mode tests have run; Play has not.** The five suites (134 cases) pass under `run-in-roblox`,
+1. **Edit-mode tests have run; Play has not.** The five suites (139 cases) pass under `run-in-roblox`,
    and a manual boot harness started the services and exercised the profile store. No human has pressed
    Play, so the lobby, HUD, results card, client controllers and rendered layout are unverified. Start
    with `docs/11` and then the Phase 5 UI checklist in `docs/12`.
-2. **Persistence exists on the server but is invisible in the client.** Profiles, XP, saved acorns,
-   missions, achievements and daily rewards are implemented and tested. The client does not consume
-   `ProfileSync`/`ProfileRequest`, so none of it is shown or claimable in Play yet. In an unpublished
-   Studio place, DataStore is unavailable and the server deliberately falls back to in-memory profiles
-   for that Play session only; live servers fail closed instead.
+2. **Persistence is server-built; only part of it is visible.** Profiles, XP, saved acorns, missions,
+   achievements and daily rewards are implemented and tested. The lobby consumes `ProfileSync` to show
+   level, acorns and the daily claim, and the world selector reads live unlock state. The XP bar, level-up
+   presentation, results progression summary, daily calendar, mission panel and achievement panel are
+   still missing, so most progression is not yet claimable or visible in Play. In an unpublished Studio
+   place, DataStore is unavailable and the server deliberately falls back to in-memory profiles for that
+   Play session only; live servers fail closed instead.
 3. **Presence is built and its rule is tested, but it is unseen.** The server builds one stationary
    animal per player and every client filters it through `PresenceRules` (own model hidden, in-run
    hidden). Whether it reads correctly on screen remains a Studio check (`docs/12` S3).
@@ -331,8 +336,8 @@ but no phase has been Play-verified. `Built` in the register means reviewed sour
 it does not mean Studio-verified.
 
 **Studio integration gate.** `docs/11_PHASE2_VERIFICATION.md` is the rolling Studio gate, not a per-phase
-blocker (`docs/08` "Development posture"). Its automated portion is five suites (134 cases, last run
-134/134); the manual checklists, device/multiplayer matrix and defect log are still outstanding. Phase 5
+blocker (`docs/08` "Development posture"). Its automated portion is five suites (139 cases, last run
+139/139); the manual checklists, device/multiplayer matrix and defect log are still outstanding. Phase 5
 UI checks are in `docs/12`. Release still requires zero open S1/S2 defects.
 
 ---

@@ -21,8 +21,9 @@ Effort is for a single developer; the real schedule assumes two in parallel from
 
 **Current position.** Phase 1 is complete; Phases 2, 3 and 4 are source-built but not Play-verified
 (Phase 4 still lacks its required binary mesh exports); Phase 5 is **Partial**; Phase 6's server is
-**Built and source-tested** but its client is not wired, so Phase 6 is **Partial**. The five automated
-suites (134 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
+**Built and source-tested**; its client now mirrors the profile, shows level/acorns, claims the daily
+reward and reads live world locks, so Phase 6 is **Partial** rather than invisible. The five automated
+suites (139 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
 
 ---
 
@@ -249,10 +250,12 @@ protected-band layout test passes at six aspect ratios. Every screen reachable a
 
 **Objective.** Real saving, real economy, real progression. Nothing in this phase may be faked.
 
-**Status: Partial — server Built and source-tested; client not wired.** The profile store, schema and
+**Status: Partial — server Built and source-tested; client partly wired.** The profile store, schema and
 migration, XP/levels, currency gateway, daily rewards, missions, achievements, world-unlock enforcement and
-autosave/final-save lifecycle exist and pass 35 dedicated tests. Nothing in Phase 6 is visible or claimable
-in the client yet, and no exit criterion has been demonstrated in Play.
+autosave/final-save lifecycle exist and pass 40 dedicated tests. The client mirrors `ProfileSync`, shows
+level and saved acorns in the lobby, claims the daily reward and disables locked worlds; XP-bar/level-up,
+results progression, missions and achievements remain without UI. No exit criterion has been demonstrated
+in Play.
 
 **Dependencies.** Phase 5 (UI to display it), Phase 2 (server lifecycle).
 
@@ -260,7 +263,8 @@ in the client yet, and no exit criterion has been demonstrated in Play.
 `server/Services/{PlayerDataService,CurrencyService,ProgressionService,MissionService,AchievementService,LoginRewardService,AnimalService}.luau`;
 `shared/Progression/{ProfileSchema,ProfileMigration,XpProgression,CurrencyRules,MissionRules,AchievementRules,DailyRewardRules,ProfileRequestRules}.luau`;
 `shared/Config/{ProgressionConfig,MissionConfig,AchievementConfig,DailyRewardConfig,AnimalConfig}.luau`;
-`shared/Util/TimeUtil.luau`; `server/Tests/Phase6Tests.luau`.
+`shared/Util/TimeUtil.luau`; `shared/Progression/ProfileViewRules.luau`;
+`client/Controllers/ProfileController.luau`; `server/Tests/Phase6Tests.luau`; `tools/uicheck.server.lua`.
 
 **Exit criteria.**
 1. Load → play → leave → rejoin retains currency, XP, level, records, missions, settings.
@@ -275,8 +279,9 @@ in the client yet, and no exit criterion has been demonstrated in Play.
 **What has actually been demonstrated.** Source tests cover schema/migration, XP caps, currency arithmetic,
 the seven-slot daily cycle, mission rotation and exactly-once claims, achievement metrics, session-lease
 transforms and the request envelope. A boot harness exercised load/save/release and refusal of a second
-session. Criterion 2's live-error injection, criterion 4's 16-player load and criterion 5's 500-run soak
-have **not** been run.
+session. A UI harness constructs the lobby and world selector in edit mode and asserts profile text, daily
+states and lock states, but cannot click or render. Criterion 2's live-error injection, criterion 4's
+16-player load and criterion 5's 500-run soak have **not** been run.
 
 **Note on honesty.** DataStore reliability can only be *proven* on a published server. In an unpublished
 Studio place the adapter deliberately uses in-memory profiles for that session (clearly logged), which is

@@ -4,7 +4,7 @@ Living document. Updated at the end of every phase. It exists because the projec
 phone and executed only at the integration gate (`docs/11`), so anything that can only be settled in
 Studio is recorded here as it is found rather than remembered later.
 
-**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, and Phase 6 server Built but its client unwired. No Play-mode verification has occurred. Five suites contain 134 `TestKit.it` cases; all 134 executed in edit mode and passed.
+**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, and Phase 6 server Built with a partly wired client (profile mirror, lobby level/acorns, daily claim, live world locks). No Play-mode verification has occurred. Five suites contain 139 `TestKit.it` cases; all 139 executed in edit mode and passed.
 
 ---
 
@@ -36,7 +36,7 @@ rojo serve
 4. Press **Play** (F5) and open the **Output** window immediately.
 
 When all tests pass, the five suites print cumulative `TestKit.report()` lines. The last edit-mode run
-printed the first four totals and ended at 134/134; Play should reproduce them (other boot messages may
+printed the first four totals and ended at 139/139; Play should reproduce them (other boot messages may
 interleave):
 
 ```
@@ -44,7 +44,7 @@ interleave):
 [tests] PASSED 57/57
 [tests] PASSED 87/87
 [tests] PASSED 99/99
-[tests] PASSED 134/134
+[tests] PASSED 139/139
 ```
 
 Phase 2 prints a 50-chunk generation timing and retry count before its report. The edit-mode pass did not
@@ -117,7 +117,7 @@ Ordered by how likely they are to matter.
 | S12 | **Blender exports untested.** `meshlib.validate()` is written and both exporters are complete, but neither has been run. The reference cube is hand-authored and correct; the generated meshes are not proven importable | No Blender/Python here | `assets/blender` |
 | S13 | **World scenery inside the playfield.** Three worlds originally placed props at 30 studs, inside the 32-stud field. Now fixed at 38+, with a test — but confirm visually that nothing stands on the road | Fixed, unverified | `WorldConfig.props.bandMin` |
 | S14 | **OBJ materials in Studio.** The OBJ exporter writes MTL references; whether the 3D Importer honours multi-material OBJs is unverified. The FBX path carries material slots explicitly and is the authoritative one for anything multi-material | Unverified | `assets/blender` |
-| S15 | **Phase 6 is invisible.** The server saves and awards XP/currency/missions/daily rewards, but no client controller reads `ProfileSync` or sends `ProfileRequest`. Confirm nothing in the HUD/results implies saved progression until the client pass lands | Awaiting client work | `ReplicatedStorage.Net`, `client/Controllers` |
+| S15 | **Phase 6 is only partly visible.** `ProfileController` mirrors `ProfileSync`, the lobby shows level/acorns and claims the daily reward, and the world selector reads live locks. XP bar, level-up, results progression, missions and achievements still have no UI. Confirm the visible parts are correct and do not imply the missing parts exist | Awaiting Play check | `ReplicatedStorage.Net`, `client/Controllers`, `tools/uicheck.server.lua` |
 | S16 | **Studio memory profiles are not persistence.** An unpublished place cannot reach DataStore, so the server logs a warning and keeps profiles in memory for that Play session. Do not report rejoin persistence from that mode; publish the place or enable Studio API access first | By design | `ProfileStore`, `GameConfig.STUDIO_MEMORY_PROFILES` |
 
 Fix order: confirm S3 on screen (two clients), then S10 (do the worlds feel different?), then S1
@@ -159,7 +159,7 @@ Defects found by code inspection. Studio will add its own once the gate runs.
 | Phase 6 audit | P2 | **S2** | Boot | `PresenceService.start` called `SetAttribute` with `.` on an Instance and aborted the service registry | **Fixed and smoke-tested** — colon call; registry initialises and starts |
 | Phase 6 audit | P3 | S3 | Studio testing | An unpublished place cannot use DataStore, so every Studio run failed `profile_unavailable` | **Fixed as a Studio-only test aid** — guarded in-memory fallback with a loud warning; live servers still fail closed |
 | Phase 6 audit | P4 | S3 | Migration | Migrated daily fields (`lastClaimDay`, `streak`, `cycles`, `totalClaims`) were copied without validation | **Fixed** — clamped against the reward schedule |
-| Phase 6 audit | P5 | S4 | Tests | The Phase 6 server had no suite; the day-7 bug survived because nothing exercised the claim path | **Fixed** — 35 cases added; 134/134 executed in edit mode |
+| Phase 6 audit | P5 | S4 | Tests | The Phase 6 server had no suite; the day-7 bug survived because nothing exercised the claim path | **Fixed** — 35 cases added; 139/139 executed in edit mode |
 
 ---
 
