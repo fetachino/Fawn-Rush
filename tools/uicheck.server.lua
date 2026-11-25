@@ -5,6 +5,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local client = StarterPlayer:WaitForChild("StarterPlayerScripts"):WaitForChild("Client")
 local Lobby = require(client.UI.Screens.Lobby)
 local RunSelect = require(client.UI.Screens.RunSelect)
+local ResultsScreen = require(client.UI.Screens.Results)
 
 local function host()
 	local frame = Instance.new("Frame")
@@ -48,7 +49,9 @@ lobbyHost:Destroy()
 
 local selectHost = host()
 local select = RunSelect.create(selectHost, { onPlay = function() end, onBack = function() end, onSelect = function() end })
-local function startActive() return selectHost:FindFirstChild("StartRun", true).Active end
+local function startActive()
+	return selectHost:FindFirstChild("StartRun", true).Active
+end
 select.setProgress({ status = "ready", level = 1, stats = { totalDistance = 0 }, worlds = { unlocked = { greenwood = true } } })
 select.setWorld("city")
 assert(not startActive(), "city must be locked at level 1")
@@ -60,4 +63,14 @@ select.setProgress(nil)
 assert(not startActive(), "no profile means locked")
 selectHost:Destroy()
 
-print("[ui] ok=true lobby=true worlds=true")
+local resultsHost = host()
+local results = ResultsScreen.create(resultsHost, {})
+results.show({
+	rows = 300, score = 4200, acorns = 35, bestRows = 250,
+	progression = { newBest = true, levelBefore = 2, levelAfter = 3, xpEarned = 120, accountAcornsEarned = 35 },
+})
+assert(text(resultsHost, "ProgressLine") == "NEW BEST  ·  LEVEL 3  ·  +120 XP", "results progression line")
+results.hide()
+resultsHost:Destroy()
+
+print("[ui] ok=true lobby=true worlds=true results=true")

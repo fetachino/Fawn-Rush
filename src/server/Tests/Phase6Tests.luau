@@ -14,6 +14,7 @@ local DailyRewardRules = require(Shared.Progression.DailyRewardRules)
 local AchievementRules = require(Shared.Progression.AchievementRules)
 local ProfileRequestRules = require(Shared.Progression.ProfileRequestRules)
 local ProfileViewRules = require(Shared.Progression.ProfileViewRules)
+local ResultsViewRules = require(Shared.Progression.ResultsViewRules)
 local TimeUtil = require(Shared.Util.TimeUtil)
 local ProgressionConfig = require(Shared.Config.ProgressionConfig)
 local MissionConfig = require(Shared.Config.MissionConfig)
@@ -513,6 +514,35 @@ function Phase6Tests.run()
 			TestKit.expectEqual(ProfileViewRules.formatCount(999), "999", "three digits")
 			TestKit.expectEqual(ProfileViewRules.formatCount(1000), "1,000", "four digits")
 			TestKit.expectEqual(ProfileViewRules.formatCount(1234567), "1,234,567", "millions")
+		end)
+	end)
+	TestKit.describe("Results presentation", function()
+		TestKit.it("a record with a level-up names the best, level and XP", function()
+			local line = ResultsViewRules.progressLine({
+				rows = 300, bestRows = 250,
+				progression = {
+					newBest = true, levelBefore = 2, levelAfter = 3,
+					xpEarned = 120, accountAcornsEarned = 35,
+				},
+			})
+			TestKit.expectEqual(line, "NEW BEST  ·  LEVEL 3  ·  +120 XP", "record line")
+		end)
+
+		TestKit.it("a normal run shows XP and saved acorns", function()
+			local line = ResultsViewRules.progressLine({
+				rows = 100, bestRows = 250,
+				progression = {
+					newBest = false, levelBefore = 2, levelAfter = 2,
+					xpEarned = 80, accountAcornsEarned = 25,
+				},
+			})
+			TestKit.expectEqual(line, "+80 XP  ·  +25 SAVED", "normal line")
+		end)
+
+		TestKit.it("no progression and no record hides the line", function()
+			TestKit.expectEqual(ResultsViewRules.progressLine(nil), "", "nil payload")
+			TestKit.expectEqual(ResultsViewRules.progressLine({ rows = 100, bestRows = 120 }), "", "no record")
+			TestKit.expectEqual(ResultsViewRules.progressLine({ rows = 150, bestRows = 120 }), "NEW BEST", "legacy record")
 		end)
 	end)
 	TestKit.describe("UTC periods", function()
