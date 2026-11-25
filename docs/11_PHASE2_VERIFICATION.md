@@ -30,11 +30,12 @@ If P1–P4 fail, stop: this is a setup problem, not a code problem.
 
 Press Play. With `RUN_TESTS_ON_BOOT` enabled, the server runs Phase 2, 3, 4, 5 and 6 suites in order.
 
-**Expected from source counts:** 16, 41, 30, 12 and 40 `TestKit.it` cases respectively (139 total).
+**Expected from source counts:** 16, 41, 30, 12 and 43 `TestKit.it` cases respectively (142 total).
 `TestKit.report()` shares one counter, so an all-passing boot reports cumulative totals of 16/16, 57/57,
-87/87, 99/99 and 139/139. The same suites were last executed in Studio edit mode via `run-in-roblox`,
-where they printed `passed=139 failed=0`. `tools/uicheck.server.lua` also constructs the lobby and world
-selector in edit mode and asserts profile text, daily states and lock states. **This is still not a
+87/87, 99/99 and 142/142. The same suites were last executed in Studio edit mode via `run-in-roblox`,
+where they printed `passed=142 failed=0`. `tools/uicheck.server.lua` also constructs the lobby, world
+selector and results card in edit mode and asserts profile text, daily states, lock states and the
+progression line. **This is still not a
 Play-mode sign-off:** record the Play Output verbatim below and tick the manual checks.
 
 | # | Assertion group | Expected | Pass |

@@ -90,7 +90,7 @@ placeholder text. Both are checked at the Phase 5 exit.
 | C1 | Animal collection | 7 | **Pending** | 13 animals ownable, equippable, persisted; collection screen |
 | C2 | Character rarity | 7 | **Pending** | 7 tiers with distinct colour **and shape** and unlock presentation (`01` §9.2) |
 | C3 | Cosmetic inventory | 7 | **Pending** | 10 slots, ~58 items, equip/unequip, fit warnings, loadouts |
-| C4 | XP and levels | 6 | **Partial** | Shared `XpProgression` curve to level 100, server-only `awardXP`, per-source/per-run caps, level-up acorn reward and world gates are implemented and covered by Phase 6 tests. The lobby shows the current level; missing: XP bar, level-up moment, results-card progression and live tuning. |
+| C4 | XP and levels | 6 | **Partial** | Shared `XpProgression` curve to level 100, server-only `awardXP`, per-source/per-run caps, level-up acorn reward and world gates are implemented and covered by Phase 6 tests. The lobby shows the current level and the results card shows XP and level-ups; missing: XP bar, level-up animation and live tuning. |
 | C5 | Daily and weekly missions | 6 | **Partial** | 3 daily / 5 weekly missions, UTC period rotation, archived unclaimed rewards, server-only progress from validated run events and exactly-once claims are implemented and tested. Missing: mission screen, claim button and any client notification. |
 | C6 | Daily rewards | 6 | **Partial** | Seven-slot claim schedule, one claim per UTC day, no streak reset on a missed day, and the slot-7 schema bug fixed; service-level test paid days 1 and 7 (25 and 150 acorns). The lobby has a one-tap claim with claimed/disabled states; missing: calendar/schedule UI and Play verification. |
 | C7 | Achievements | 6 | **Partial** | 34 definitions across six metrics, evaluation on profile load and run end, exactly-once claims and tests. Platform badge IDs remain `0`, so badge awards stay disabled; no achievements UI. |
@@ -139,7 +139,7 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 
 | ID | Requirement | Phase | Status | Evidence / acceptance to reach Verified |
 |---|---|---|---|---|
-| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 139 `TestKit.it` cases across five suites (16/41/30/12/40) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
+| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 142 `TestKit.it` cases across five suites (16/41/30/12/43) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
 | E2 | UI navigation testing | 10 | **Pending** | Every screen reachable and back-navigable on a 6-inch phone |
 | E3 | Mobile and desktop testing | 10 | **Pending** | Four device tiers, touch + keyboard + gamepad, portrait and landscape menus |
 | E4 | Multiplayer testing | 10 | **Pending** | 16 simulated players, no interference, no zone or profile leak |
@@ -186,7 +186,7 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 | Phase 6 audit | C7 | Pending → Partial | 34 achievements, load/run-end evaluation, claims and tests; badge IDs unconfigured; no UI |
 | Phase 6 audit | C12 | Pending → Partial | Schema v2/migration, session-lease DataStore adapter, autosave and BindToClose save implemented and adapted-tested; live proof and client status absent |
 | Phase 6 audit | E1 | Pending (unchanged) | 134 cases across five suites executed in Studio edit mode, 134/134; no Play-mode gameplay checklist yet |
-| Phase 6 client slice | C4, C6, C9, C12 | Partial (unchanged) | `ProfileController` mirrors `ProfileSync`; lobby shows level/acorns and claims daily; world selector reads live locks. `tools/uicheck.server.lua` constructs both screens and asserts states; 139/139 suite cases pass. No Play-mode or rendered-layout evidence |
+| Phase 6 client slice | C4, C6, C9, C12 | Partial (unchanged) | `ProfileController` mirrors `ProfileSync`; lobby shows level/acorns and claims daily; world selector reads live locks; results card shows the server progression line. `tools/uicheck.server.lua` constructs all three screens and asserts states; 142/142 suite cases pass. No Play-mode or rendered-layout evidence |
 
 ---
 

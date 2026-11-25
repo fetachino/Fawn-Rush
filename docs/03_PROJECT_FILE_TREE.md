@@ -90,7 +90,7 @@ It also disables automatic character loading and sets `Workspace.StreamingEnable
 
 The client boots controllers through `client/Bootstrap.client.luau` and `ControllerRegistry`. `SessionController` is the client boundary for run remotes; `UIController` constructs native Roblox UI from `client/UI` modules. The server boots services and binds client-originated remotes through `server/Bootstrap.server.luau` and `RemoteGate`. Run state and scoring remain server-authoritative.
 
-Shared simulation and configuration modules supply deterministic traffic, chunks, safe-path checks, world profiles, animal data and the pure HUD layout helpers. `WorldKit` and `AnimalBuilder` create procedural geometry. Phase 6 adds server-side profile, currency, progression, mission, achievement, daily-reward and animal services on top of `PlayerDataService`, backed by `ProfileStore`; `ProfileController` and `ProfileViewRules` now consume the profile remotes for the lobby and world selector. There are still no inventory, purchase, pause or audio services.
+Shared simulation and configuration modules supply deterministic traffic, chunks, safe-path checks, world profiles, animal data and the pure HUD layout helpers. `WorldKit` and `AnimalBuilder` create procedural geometry. Phase 6 adds server-side profile, currency, progression, mission, achievement, daily-reward and animal services on top of `PlayerDataService`, backed by `ProfileStore`; `ProfileController`, `ProfileViewRules` and `ResultsViewRules` now consume the profile data for the lobby, world selector and results card. There are still no inventory, purchase, pause or audio services.
 
 ---
 

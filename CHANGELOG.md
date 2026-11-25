@@ -19,22 +19,24 @@ mode, which does not run `LocalPlayer`, input or rendering.
   except the starter always looked locked in the client even when the server would accept the run.
 - **`ProfileViewRules`** projects formatting/button/progress state from a snapshot without granting or
   mutating anything, covered by five new tests.
+- **Results progression line**: the run-over card now shows `NEW BEST · LEVEL n · +XP` (or `+XP · +N SAVED`)
+  from the server's `progression` payload via the pure `ResultsViewRules`, instead of ignoring it.
 - **`tools/uicheck.server.lua`** builds the lobby and world selector in edit mode and asserts the profile
   suffix, daily text/detail/enabled states, and locked/unlocked selector states.
 
 ### Executed
 
 - `rojo build` succeeded.
-- `run-in-roblox --script tools/runtests.server.lua`: **139/139 passed** (cumulative 16, 57, 87, 99, 139).
-- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true lobby=true worlds=true`.
+- `run-in-roblox --script tools/runtests.server.lua`: **142/142 passed** (cumulative 16, 57, 87, 99, 142).
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true lobby=true worlds=true results=true`.
 - `selene` on the changed files: 0 errors, 0 parse errors. `luau-lsp analyze` reported no diagnostics in
   the new client/shared files; the only source diagnostic was the pre-existing `SessionController` remote
   table annotation.
 
 ### Still missing
 
-XP bar, level-up presentation, results-card progression summary, daily calendar, mission and achievement
-panels, a full profile screen, and all Play-mode/input/rendered-layout verification. Claims still mark
+XP bar, level-up animation, daily calendar, mission and achievement panels, a full profile screen, and all
+Play-mode/input/rendered-layout verification. Claims still mark
 before granting, so a grant failure after the mark is not compensated; the live DataStore and multiplayer
 soak criteria in `docs/08` remain unproven.
 
