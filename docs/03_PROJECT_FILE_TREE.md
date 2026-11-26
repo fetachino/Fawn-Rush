@@ -18,6 +18,7 @@ fawn-rush/
 ├── stylua.toml
 ├── assets/
 │   ├── manifest.json
+│   ├── audio/LICENSES.md
 │   ├── blender/
 │   │   ├── README.md
 │   │   ├── build_environment.py
@@ -39,7 +40,9 @@ fawn-rush/
 │   ├── 09_RISK_AND_TESTING_PLAN.md
 │   ├── 10_REQUIREMENTS_REGISTER.md
 │   ├── 11_PHASE2_VERIFICATION.md
-│   └── 12_STUDIO_HANDOFF.md
+│   ├── 12_STUDIO_HANDOFF.md
+│   ├── KNOWN_LIMITATIONS.md
+│   └── RELEASE_CHECKLIST.md
 ├── tools/
 │   ├── bootcheck.server.lua
 │   ├── runtests.server.lua

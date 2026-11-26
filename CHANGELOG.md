@@ -1,3 +1,25 @@
+## Release-gate paperwork — 2026-11-25
+
+Started the Phase 10 deliverable that does not require a published place: an honest limitations
+inventory and a go/no-go checklist. No gate is signed.
+
+### Added
+
+- **`docs/KNOWN_LIMITATIONS.md`**: evidence levels (implemented/source-reviewed/test-executed/
+  Studio/live), the five external inputs, and unproven gameplay, profile, collection, leaderboard,
+  audio/VFX, security and operations surfaces.
+- **`docs/RELEASE_CHECKLIST.md`**: preflight commands, Studio Play checks, published DataStore checks,
+  purchase/receipt checks, performance/soak, exploit matrix and rollback/sign-off. It records
+  **NO-GO**; all Play/live boxes are open.
+- Milestone and index links for both documents.
+
+### State
+
+- Automated evidence is unchanged at **184/184** edit-mode cases; no new execution was claimed for
+  this documentation slice.
+- The recovery branch is still unpushed.
+
+---
 ## Audio and VFX foundation — 2026-11-25
 
 Started Phase 9 with an explicit asset contract rather than invented ids. The game remains silent because

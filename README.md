@@ -369,6 +369,8 @@ The Phase 1 design set in [`docs/`](docs/) is still authoritative, extended by t
 | [10 — Requirements Register](docs/10_REQUIREMENTS_REGISTER.md) | All 48 Prompt B–E line items, phase assignment, status, acceptance |
 | [11 — Studio Integration Gate](docs/11_PHASE2_VERIFICATION.md) | Rolling Studio checks, defect log and sign-off |
 | [12 — Studio Handoff](docs/12_STUDIO_HANDOFF.md) | Windows setup, launch, and every open Studio-only issue |
+| [Known Limitations](docs/KNOWN_LIMITATIONS.md) | Honest evidence levels, external blockers and unproven surfaces |
+| [Release Checklist](docs/RELEASE_CHECKLIST.md) | Phase 10 go/no-go; currently NO-GO pending Play/live gates |
 | [Blender Pipeline](assets/blender/README.md) | Asset conventions, the two exporters, import procedure |
 | [CHANGELOG](CHANGELOG.md) | What each phase changed, including deviations |
 

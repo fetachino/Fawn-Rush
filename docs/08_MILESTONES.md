@@ -393,10 +393,16 @@ verified. No sound plays after leaving a run. Vignette/shake within the intensit
 
 **Objective.** Prove it, then ship it.
 
+**Status: Blocked — release paperwork started, no gate executed.** `docs/KNOWN_LIMITATIONS.md` and
+`docs/RELEASE_CHECKLIST.md` now record the evidence levels, external inputs and every open Play/live
+check; the checklist is explicitly **NO-GO**. No published place, platform id, licensed audio, device
+measurement or soak exists, so none of the exit criteria can be signed. The automated edit-mode suite
+(184 cases) is the only completed gate evidence.
+
 **Dependencies.** All phases. **Blocked on** a published testing place `[LIVE]`.
 
 **Files.** All `*.spec.luau` suites, `server/Tests/RunTests.server.luau`, `client/Dev/*`,
-`README.md` final, `docs/KNOWN_LIMITATIONS.md`, `docs/RELEASE_CHECKLIST.md`, `docs/CHANGELOG.md`.
+`README.md` final, `docs/KNOWN_LIMITATIONS.md`, `docs/RELEASE_CHECKLIST.md`, `CHANGELOG.md`.
 
 **Exit criteria.**
 1. Full test suite green (`09` §4).
