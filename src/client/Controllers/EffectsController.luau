@@ -12,6 +12,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
+local VfxConfig = require(Shared.Config.VfxConfig)
+local VfxRules = require(Shared.Progression.VfxRules)
 
 local SessionController = require(script.Parent.SessionController)
 local CameraController = require(script.Parent.CameraController)
@@ -22,6 +24,8 @@ local EffectsController = {}
 local gui = nil
 local vignette = nil
 local flashFrame = nil
+local activeEmitters = 0
+local tierName = VfxConfig.DEFAULT_TIER
 
 function EffectsController.init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -62,8 +66,18 @@ local function flash(color: Color3, alpha: number, duration: number)
 	}):Play()
 end
 
+local function acquireEmitter(): boolean
+	local allowed = VfxRules.canEmit(activeEmitters, VfxConfig.SPARKLE_PARTICLES, tierName, Theme.reducedMotion)
+	if not allowed then return false end
+	activeEmitters += 1
+	task.delay(VfxConfig.EMITTER_LIFETIME_SECONDS, function()
+		activeEmitters = math.max(0, activeEmitters - 1)
+	end)
+	return true
+end
+
 local function sparkleAt(position: Vector3, color: Color3)
-	if Theme.reducedMotion then
+	if not acquireEmitter() then
 		return
 	end
 	local part = Instance.new("Part")
@@ -87,9 +101,9 @@ local function sparkleAt(position: Vector3, color: Color3)
 	emitter.Size = NumberSequence.new(0.45, 0)
 	emitter.Parent = part
 
-	emitter:Emit(10)
+	emitter:Emit(VfxConfig.SPARKLE_PARTICLES)
 
-	task.delay(1, function()
+	task.delay(VfxConfig.EMITTER_LIFETIME_SECONDS, function()
 		part:Destroy()
 	end)
 end
@@ -120,6 +134,18 @@ function EffectsController.start()
 	SessionController.signals.runStarted:Connect(function()
 		vignette.BackgroundTransparency = 1
 	end)
+end
+
+function EffectsController.setTier(name: string)
+	tierName = VfxConfig.TIERS[name] ~= nil and name or VfxConfig.DEFAULT_TIER
+end
+
+function EffectsController.getTier(): string
+	return tierName
+end
+
+function EffectsController.activeEmitterCount(): number
+	return activeEmitters
 end
 
 function EffectsController.update() end

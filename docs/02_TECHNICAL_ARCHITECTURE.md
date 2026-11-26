@@ -55,8 +55,8 @@ against a per-session error budget that surfaces in the developer overlay.
                         │    TrafficViewController (interpolation) │
                         │    CameraController  (frame-locked)      │
                         │    UIController      (screens/router)    │
-                        │    EffectsController (pooled VFX)        │
-                        │    AudioController   (3 buses)           │
+                        │    EffectsController (budgeted VFX)        │
+                        │    AudioController   (4 buses)           │
                         └───────────────┬──────────────────────────┘
                                         │
                         ┌───────────────┴──────────────────────────┐
@@ -393,8 +393,8 @@ Controllers are required to be **idempotent on `Start`** so a respawn or rejoin 
 | `TrafficViewController` | Interpolates `TrafficSim` output to render CFrames, recycles pooled models | Never runs collision logic that grants rewards |
 | `CameraController` | Frame-locked follow, death pull-back | `RenderStepped`; no TweenService on the camera |
 | `UIController` | Router, screen stack, input capture | One screen owns input at a time |
-| `EffectsController` | Pooled emitter, screen shake (offset only), vignette | Caps concurrent emitters by `GraphicsTier` |
-| `AudioController` | Music director, SFX director, 3 buses, ducking | Bus volumes from settings; nothing bypasses |
+| `EffectsController` | Screen shake (offset only), vignette, pickup sparkle | `VfxRules` caps concurrent emitters and burst size by tier; no pool yet |
+| `AudioController` | Music director, SFX director, 4 buses (Master/Music/SFX/UI), ducking | Bus volumes from settings; nothing bypasses; a missing id never creates a Sound |
 
 **Input contexts.** `Lobby`, `Gameplay`, `Modal`, `Cutscene`. Each context declares which inputs it
 consumes; the top of the stack wins. Gameplay consumes direction and jump; `Modal` consumes
@@ -492,7 +492,7 @@ non-existent animal id would corrupt a save later. Fail fast at boot, not at run
 | Gamepass id `0` in config | Feature disabled, warning at boot | Purchase button absent, not dead |
 | Product id `0` | Same | Pack tile shows "Coming soon" and is not clickable |
 | Badge id `0` | Award path no-ops | Nothing |
-| Audio asset id `0` | Bus silent, one warning per id | Silence, never an error loop |
+| Audio asset id `0` | Director refuses before creating a Sound; catalogue validation reports it | Silence, never an error loop |
 | Player leaves mid-run | Run finalised as abandoned, saved | — |
 | Server shutdown | `BindToClose` saves all, releases locks | Rejoin elsewhere with data intact |
 

@@ -32,6 +32,7 @@ local LeaderboardScreen = require(script.Parent.Parent.UI.Screens.Leaderboard)
 
 local SessionController = require(script.Parent.SessionController)
 local LeaderboardController = require(script.Parent.LeaderboardController)
+local AudioController = require(script.Parent.AudioController)
 local ProfileController = require(script.Parent.ProfileController)
 local InputController = require(script.Parent.InputController)
 
@@ -593,6 +594,7 @@ function UIController.init()
 	runSelect = RunSelect.create(safeFrame, {
 		onSelect = function(worldId: string)
 			SessionController.selectedWorld = worldId
+			AudioController.setWorld(worldId)
 			applyWorldChip()
 			runSelect.setWorld(worldId)
 		end,

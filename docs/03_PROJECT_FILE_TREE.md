@@ -48,10 +48,10 @@ fawn-rush/
     ├── shared/
     │   ├── Animation/{AnimationLib,Animator}.luau
     │   ├── Builders/AnimalBuilder.luau
-    │   ├── Config/{AchievementConfig,AnimalConfig,DailyRewardConfig,GameConfig,HazardConfig,MissionConfig,ProgressionConfig,UIConfig,WorldConfig}.luau
+    │   ├── Config/{AchievementConfig,AnimalConfig,AudioConfig,CosmeticConfig,DailyRewardConfig,GameConfig,HazardConfig,LeaderboardConfig,MissionConfig,MonetizationConfig,ProgressionConfig,UIConfig,VfxConfig,WorldConfig}.luau
     │   ├── Constants/Net.luau
     │   ├── Net/Remotes.luau
-    │   ├── Progression/{AchievementRules,CurrencyRules,DailyRewardRules,MissionRules,ProfileMigration,ProfileRequestRules,ProfileSchema,XpProgression}.luau
+    │   ├── Progression/{AchievementRules,AudioRules,CosmeticRules,CurrencyRules,DailyRewardRules,LeaderboardRules,MissionRules,ProfileMigration,ProfileRequestRules,ProfileSchema,SettingsRules,UnlockRevealRules,VfxRules,XpProgression}.luau
     │   ├── Simulation/{ChunkFormat,ChunkGenerator,Combo,NearMiss,ObstacleSim,PresenceRules,SafePathValidator,Scoring,TrafficSim,WorldUnlock}.luau
     │   ├── Types/GameTypes.luau
     │   ├── Util/{GraphicsTier,GridMath,Logger,PreviewBudget,Rng,Signal}.luau
@@ -59,18 +59,19 @@ fawn-rush/
     ├── server/
     │   ├── Bootstrap.server.luau
     │   ├── Builders/{LobbyBuilder,NameplateBuilder}.luau
-    │   ├── Data/ProfileStore.luau
-    │   ├── Services/{AchievementService,AnimalService,ChunkService,CurrencyService,EnvironmentService,LoginRewardService,MissionService,PlayerDataService,PresenceService,ProgressionService,RemoteGate,RunService,ServiceRegistry,ZoneService}.luau
-    │   └── Tests/{Phase2Tests,Phase3Tests,Phase4Tests,Phase5Tests,Phase6Tests,TestHelpers,TestKit}.luau
+    │   ├── Data/{LeaderboardStore,ProfileStore,ReceiptLedger,ReceiptProcessor}.luau
+    │   ├── Services/{AchievementService,AnimalService,AnimalUnlockRules,ChunkService,CurrencyService,EnvironmentService,InventoryService,LoginRewardService,MissionService,MonetizationService,PlayerDataService,PresenceService,ProgressionService,RemoteGate,RunService,ServiceRegistry,SocialService,ZoneService}.luau
+    │   └── Tests/{Phase2Tests,Phase3Tests,Phase4Tests,Phase5Tests,Phase6Tests,Phase8Tests,Phase9Tests,TestHelpers,TestKit}.luau
     └── client/
         ├── Bootstrap.client.luau
         ├── Builders/VehiclePool.luau
-        ├── Controllers/{AnimationController,CameraController,ControllerRegistry,EffectsController,EnvironmentController,InputController,MovementController,PresenceController,SessionController,TrafficRenderer,UIController,WorldEffectsController,WorldRenderer}.luau
+        ├── Audio/{AudioBuses,MusicDirector,SfxDirector}.luau
+        ├── Controllers/{AnimationController,AudioController,CameraController,ControllerRegistry,EffectsController,EnvironmentController,InputController,LeaderboardController,MovementController,PresenceController,ProfileController,SessionController,TrafficRenderer,UIController,WorldEffectsController,WorldRenderer}.luau
         └── UI/
             ├── Components.luau
             ├── Theme.luau
             ├── ViewportPreview.luau
-            └── Screens/{Collection,Customize,HUD,Lobby,Results,RunSelect,Settings,Shop}.luau
+            └── Screens/{Collection,Customize,HUD,Leaderboard,Lobby,Progress,Results,RunSelect,Settings,Shop,UnlockReveal}.luau
 ```
 
 The compact brace notation above expands to the individual named `.luau` files shown in the repository. There is no root `tests/` directory, no `index.html`, and no `UIRoot.luau`; `rokit.toml` pins the toolchain.
@@ -90,7 +91,8 @@ It also disables automatic character loading and sets `Workspace.StreamingEnable
 
 The client boots controllers through `client/Bootstrap.client.luau` and `ControllerRegistry`. `SessionController` is the client boundary for run remotes; `UIController` constructs native Roblox UI from `client/UI` modules. The server boots services and binds client-originated remotes through `server/Bootstrap.server.luau` and `RemoteGate`. Run state and scoring remain server-authoritative.
 
-Shared simulation and configuration modules supply deterministic traffic, chunks, safe-path checks, world profiles, animal data and the pure HUD layout helpers. `WorldKit` and `AnimalBuilder` create procedural geometry. Phase 6 adds server-side profile, currency, progression, mission, achievement, daily-reward and animal services on top of `PlayerDataService`, backed by `ProfileStore`; `ProfileController`, `ProfileViewRules` and `ResultsViewRules` now consume the profile data for the lobby, world selector and results card. There are still no inventory, purchase, pause or audio services.
+Shared simulation and configuration modules supply deterministic traffic, chunks, safe-path checks, world profiles, animal data and the pure HUD layout helpers. `WorldKit` and `AnimalBuilder` create procedural geometry. Phase 6 adds server-side profile, currency, progression, mission, achievement, daily-reward and animal services on top of `PlayerDataService`, backed by `ProfileStore`; `ProfileController`, `ProfileViewRules` and `ResultsViewRules` now consume the profile data for the lobby, world selector and results card. Inventory, receipts and leaderboards now have services, and an audio controller exists with a fully
+missing asset catalogue; there is still no pause service and no licensed audio.
 
 ---
 
@@ -111,6 +113,9 @@ These are UI foundations, not account-backed features. The catalogue does not es
 ## 4. Assets: actual status
 
 The asset manifest and Blender scripts exist, but the repository contains only the OBJ/MTL reference files under `assets/export/_reference/`. It contains no generated `.blend` or `.fbx` deliverables, and no uploaded Roblox asset IDs are configured. Procedural Roblox parts remain the runtime art. The scripts have not been executed in this environment; no export or import result is claimed.
+
+`assets/audio/LICENSES.md` is intentionally an empty inventory: 0 of 34 cues and 0 of 6 tracks are
+supplied, and every catalogue `assetId` is `0`.
 
 ---
 

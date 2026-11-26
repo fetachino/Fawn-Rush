@@ -1,3 +1,43 @@
+## Audio and VFX foundation — 2026-11-25
+
+Started Phase 9 with an explicit asset contract rather than invented ids. The game remains silent because
+no audio has been licensed or uploaded; the architecture is wired so an id is the only missing input.
+
+### Added
+
+- **Audio catalogue**: `AudioConfig` lists exactly 34 cues (`ui`, `movement`, `collect`, `run`,
+  `progression`, `world`) and 6 tracks (menu plus five worlds). Every entry has `assetId = 0` and is
+  therefore reported as missing; `AudioRules.validate` checks counts, unique ids and bus membership, and
+  `summary` reports **0 of 34 cues / 0 of 6 tracks configured**.
+- **Buses and directors**: `AudioBuses` reuses `FawnRushMaster`, `FawnRushMusic`, `FawnRushSFX` and
+  `FawnRushUI` SoundGroups. `MusicDirector` owns one looping track with cross-fade and ducking;
+  `SfxDirector` caps voices and destroys each cue on end. Both refuse an unconfigured id before creating
+  a Sound, so no silent instances leak.
+- **Lifecycle**: `AudioController` registers between Session and Input, starts the menu track, follows
+  run start/world select/pickup/near miss/run end/lobby return, and stops music and all voices on
+  controller stop. `UIController` cross-fades when a world is selected.
+- **VFX budget**: `VfxConfig` defines low/medium/high emitter, burst and per-second ceilings; `VfxRules`
+  owns the pure checks and shake cap. `EffectsController` consults the budget before creating a pickup
+  sparkle and exposes its active emitter count and tier.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **184/184 passed** (cumulative 16, 57, 87, 101,
+  163, 174, 184). Phase 9 adds 10 cases.
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true ... leaderboard=true`.
+- `run-in-roblox --script tools/bootcheck.server.lua`: `[boot] ok=true err=nil`.
+- `selene` on the Phase 9 audio/VFX files: 0 errors, 0 warnings, 0 parse errors.
+
+### Still missing
+
+- No audio asset exists: **34 cues and 6 tracks are explicitly missing**, so nothing can be heard.
+- `client/Effects/{ParticlePresets,Pools,ScreenEffects}` are not built; sparkles are unpooled, and speed
+  lines and the unlock radial are absent.
+- Tier caps are static safety ceilings, not measured performance. Reduced-motion audio/VFX behaviour and
+  the run lifecycle need Play verification.
+
+---
 ## Settings persistence slice — 2026-11-25
 
 Closed the Phase 6 persistence gap for the accessibility controls that were still session-only. Reduced

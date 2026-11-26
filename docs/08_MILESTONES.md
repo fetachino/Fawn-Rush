@@ -22,8 +22,9 @@ Effort is for a single developer; the real schedule assumes two in parallel from
 **Current position.** Phase 1 is complete; Phases 2, 3 and 4 are source-built but not Play-verified
 (Phase 4 still lacks its required binary mesh exports); Phase 5 is **Partial**; Phase 6's server is
 **Built and source-tested**; its client now mirrors the profile, shows level/acorns, claims the daily
-reward and reads live world locks, so Phase 6 is **Partial** rather than invisible. The six automated
-suites (174 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
+reward and reads live world locks, so Phase 6 is **Partial** rather than invisible. Phase 9 now has an
+explicit audio catalogue and static VFX budgets but no licensed sound. The seven automated suites
+(184 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
 
 ---
 
@@ -305,7 +306,7 @@ blocker.
 carry ownership and selection; the Customize screen has slot tabs, a six-card grid, two-tap purchase,
 free equipping, unequip and long-ear fit warnings. `UnlockReveal` has seven rarity presentations distinct
 in colour, shape, motion and duration, with sound cue names reserved for Phase 9. The Collection screen
-shows ownership and selection. 64 Phase 6 cases and 11 Phase 8 cases (174 total) pass. **Not built or proven:** cosmetic meshes
+shows ownership and selection. 64 Phase 6, 11 Phase 8 and 10 Phase 9 cases (184 total) pass. **Not built or proven:** cosmetic meshes
 and nameplates, a real 3D fitting preview, audio playback, a measured 30 FPS collection scroll, and any
 Play-mode demonstration. `ViewportPreview` still enforces the 4-instance cap for animals only.
 
@@ -365,9 +366,17 @@ and product has disclosure copy rendered verbatim from config.
 
 **Objective.** The game sounds and feels finished without breaking the performance budget.
 
+**Status: Partial — catalogue, buses and budget architecture; no licensed audio.** `AudioConfig` lists
+exactly 34 cues and 6 tracks, every one with `assetId = 0`; `AudioRules` validates the catalogue and
+mixing math, and the directors refuse a missing id before creating a Sound. `VfxRules` enforces static
+per-tier emitter/burst caps in `EffectsController`, and shake is capped. Ten Phase 9 cases pass. Missing:
+any actual audio file or id, pooled emitters, speed lines, the unlock radial, measured tier performance
+and rendered Play verification.
+
 **Dependencies.** Phase 7/8.
 
-**Files.** `shared/Config/AudioConfig.luau`, `client/Controllers/{AudioController,EffectsController}.luau`,
+**Files.** `shared/Config/{AudioConfig,VfxConfig}.luau`, `shared/Progression/{AudioRules,VfxRules}.luau`,
+`client/Controllers/{AudioController,EffectsController}.luau`,
 `client/Audio/{MusicDirector,SfxDirector,AudioBuses}.luau`, `client/Effects/{ParticlePresets,Pools,ScreenEffects}.luau`,
 `shared/Util/TweenPresets.luau` (tuned), `assets/audio/*` + `LICENSES.md`.
 

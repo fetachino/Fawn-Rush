@@ -28,12 +28,12 @@ If P1–P4 fail, stop: this is a setup problem, not a code problem.
 
 ## 1. Gate A — automated suite
 
-Press Play. With `RUN_TESTS_ON_BOOT` enabled, the server runs Phase 2, 3, 4, 5, 6 and 8 suites in order.
+Press Play. With `RUN_TESTS_ON_BOOT` enabled, the server runs Phase 2, 3, 4, 5, 6, 8 and 9 suites in order.
 
-**Expected from source counts:** 16, 41, 30, 12, 64 and 11 `TestKit.it` cases respectively (174 total).
+**Expected from source counts:** 16, 41, 30, 12, 64, 11 and 10 `TestKit.it` cases respectively (184 total).
 `TestKit.report()` shares one counter, so an all-passing boot reports cumulative totals of 16/16, 57/57,
-87/87, 101/101, 163/163 and 174/174. The same suites were last executed in Studio edit mode via
-`run-in-roblox`, where they printed `passed=174 failed=0`. `tools/uicheck.server.lua` also constructs the
+87/87, 101/101, 163/163, 174/174 and 184/184. The same suites were last executed in Studio edit mode via
+`run-in-roblox`, where they printed `passed=184 failed=0`. `tools/uicheck.server.lua` also constructs the
 lobby, world selector, shop, collection, customisation, unlock reveal, progress, leaderboard and results card
 in edit mode and asserts profile text, daily states, lock states, offer disclosure, cosmetics, board rows and
 the progression line. **This is still not a
@@ -131,8 +131,9 @@ These are known and must not be logged as bugs:
 
 - Output warnings from Roblox's default `PlayerModule` about a missing character. The game runs with
   `CharacterAutoLoads = false` and a scriptable camera; the warnings are harmless.
-- Acorns do not explode into particles on pickup. There is no VFX system until Phase 9 (`docs/10` B12).
-- No sound at all. Audio is Phase 9.
+- Acorns sparkle, but there are no speed lines or unlock radial and the per-tier emitter caps are static
+  safety ceilings, not measured performance (`docs/10` B12).
+- No sound at all. The Phase 9 catalogue names 34 cues and 6 tracks, but every `assetId` is `0`.
 - Score is `rows × 10 + acorn value` and is not yet tuned (README known issue 7).
 
 ---

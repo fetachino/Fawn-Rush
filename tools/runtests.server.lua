@@ -3,7 +3,7 @@
 --   run-in-roblox --place FawnRush.rbxl --script tools/runtests.server.lua
 local SSS = game:GetService("ServerScriptService")
 local tests = SSS:WaitForChild("Server"):WaitForChild("Tests")
-for _, name in ipairs({ "Phase2Tests", "Phase3Tests", "Phase4Tests", "Phase5Tests", "Phase6Tests", "Phase8Tests" }) do
+for _, name in ipairs({ "Phase2Tests", "Phase3Tests", "Phase4Tests", "Phase5Tests", "Phase6Tests", "Phase8Tests", "Phase9Tests" }) do
 	local suite = tests:FindFirstChild(name)
 	if not suite then
 		print("[runner] MISSING " .. name)
