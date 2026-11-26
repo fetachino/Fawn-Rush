@@ -59,12 +59,17 @@ function MissionService.claimReady(player)
 		weeklyClaims = weeklyCount
 		profile.stats.weeklyMissionClaims = math.min(2147483647, profile.stats.weeklyMissionClaims + weeklyCount)
 		if claimed == 0 then return false, "nothing_ready" end
+		return true
 	end)
 	if not ok then return false, reason, nil end
 	local currencyOk, _, actual = true, total.acorns, 0
-	if total.acorns > 0 then currencyOk, _, actual = CurrencyService.grant(player, "acorns", total.acorns, "mission") end
+	if total.acorns > 0 then
+		currencyOk, _, actual = CurrencyService.grant(player, "acorns", total.acorns, "mission")
+	end
 	local xpOk, xpResult = true, { granted = 0 }
-	if total.xp > 0 then xpOk, xpResult = ProgressionService.awardXP(player, total.xp, "mission") end
+	if total.xp > 0 then
+		xpOk, xpResult = ProgressionService.awardXP(player, total.xp, "mission")
+	end
 	if not currencyOk or not xpOk then return false, "reward_apply_failed", nil end
 	return true, "claimed", { count = claimed, weeklyCount = weeklyClaims, acorns = actual, xp = xpResult.granted }
 end

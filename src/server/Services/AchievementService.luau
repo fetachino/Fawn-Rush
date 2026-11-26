@@ -51,12 +51,17 @@ function AchievementService.claimReady(player)
 			end
 		end
 		if count == 0 then return false, "nothing_ready" end
+		return true
 	end)
 	if not ok then return false, reason, nil end
 	local currencyOk, _, actual = true, total.acorns, 0
-	if total.acorns > 0 then currencyOk, _, actual = CurrencyService.grant(player, "acorns", total.acorns, "achievement") end
+	if total.acorns > 0 then
+		currencyOk, _, actual = CurrencyService.grant(player, "acorns", total.acorns, "achievement")
+	end
 	local xpOk, xpResult = true, { granted = 0 }
-	if total.xp > 0 then xpOk, xpResult = ProgressionService.awardXP(player, total.xp, "achievement") end
+	if total.xp > 0 then
+		xpOk, xpResult = ProgressionService.awardXP(player, total.xp, "achievement")
+	end
 	if not currencyOk or not xpOk then return false, "reward_apply_failed", nil end
 	return true, "claimed", { count = count, acorns = actual, xp = xpResult.granted }
 end

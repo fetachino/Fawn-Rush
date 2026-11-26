@@ -1,3 +1,24 @@
+## Analyzer cleanup — 2026-11-25
+
+Cleared the remaining Luau analyzer diagnostics without changing behaviour.
+
+### Changed
+
+- `SessionController` annotates its dynamic remote table as `any` instead of an empty sealed table, so
+  `startRun` is no longer reported as a missing key.
+- Removed unused `RunService` and `Players` imports from `CameraController` and
+  `WorldEffectsController`.
+- Mutation callbacks in `AchievementService`, `AnimalService`, `LoginRewardService` and `MissionService`
+  now return explicitly on their success path; this silences `ImplicitReturn` and makes the callback
+  contract uniform.
+
+### Executed
+
+- `luau-lsp analyze`: **zero diagnostics** across `src`.
+- `rojo build`: succeeded.
+- `run-in-roblox`: **185/185 passed**.
+
+---
 ## Combo speed lines — 2026-11-25
 
 Added the remaining screen-level speed cue without introducing an asset or a per-frame allocation.

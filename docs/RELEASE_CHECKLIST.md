@@ -57,8 +57,8 @@ luau-lsp analyze --sourcemap=sourcemap.json --definitions=C:/Users/abald/AppData
 - [ ] `[runner] FINAL passed=185 failed=0`.
 - [ ] `[ui] ok=true` with every screen flag `true`.
 - [ ] `[boot] ok=true err=nil`; the expected 15 remotes are present.
-- [ ] `luau-lsp` reports no **new** error. Known pre-existing: `SessionController.luau(62,2)` key
-      `startRun`; do not treat it as a release pass.
+- [ ] `luau-lsp analyze` reports **zero** diagnostics. The last run in this recovery session was clean;
+      re-run it after any source change.
 - [ ] `selene` on changed files: 0 errors, 0 parse errors. Repo-wide cleanup is still open.
 - [ ] `git status --short` is clean and the commit is recorded.
 

@@ -17,6 +17,7 @@ function LoginRewardService.claim(player)
 		if not eligible then return false, result end
 		profile.dailyReward = updated
 		amount = result
+		return true
 	end)
 	if not ok then return false, reason, 0 end
 	local granted, _, actual = CurrencyService.grant(player, "acorns", amount, "daily_reward")
