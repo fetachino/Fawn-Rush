@@ -1,3 +1,39 @@
+## Settings persistence slice — 2026-11-25
+
+Closed the Phase 6 persistence gap for the accessibility controls that were still session-only. Reduced
+motion and text size now live in the profile, survive a rejoin and are validated by the server.
+
+### Added
+
+- **Schema v4**: `profile.settings = { reducedMotion: boolean, textScale: number }`; text scale is bounded
+  to `0.9 .. 1.4`. `SettingsRules` owns normalization, saved-value validation and the mutation helper.
+  v1/v2/v3 records migrate forward; v2 now migrates through the v3 purchase-marker step instead of
+  jumping straight to the current version. The client snapshot carries `settings`.
+- **Server intent**: `update_settings` is a closed `ProfileRequest` action carrying exactly
+  `reducedMotion` and `textScale`; malformed, out-of-range or extra fields are refused before the
+  atomic `PlayerDataService.mutate` write. Settings fields on any other action are also refused.
+- **Client wiring**: `ProfileController.updateSettings` sends the validated pair after a 250 ms debounce;
+  `UIController` applies a ready snapshot to `Theme`, the root scale and the Settings screen. The
+  Settings copy now says the values are saved to the profile, not session-only.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **174/174 passed** (cumulative 16, 57, 87, 101,
+  163, 174). Phase 6 grew from 62 to 64 cases: v3→v4 defaults, range rejection, apply/no-op and the
+  `update_settings` envelope.
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true ... leaderboard=true`.
+- `run-in-roblox --script tools/bootcheck.server.lua`: `[boot] ok=true err=nil`; 15 remotes.
+- `selene` on `SettingsRules` and `ProfileRequestRules`: 0 errors, 0 warnings, 0 parse errors.
+
+### Still missing
+
+- No Play-mode rejoin has proved the round trip; the client apply/debounce path is source-reviewed only.
+- Audio volume/mute, graphics tier and input remapping are not in the schema or Settings screen.
+- The edit-mode harness cannot run client `LocalScript`s, so the request/echo behaviour needs S18 in
+  `docs/12_STUDIO_HANDOFF.md`.
+
+---
 ## Leaderboard slice — 2026-11-25
 
 Added the first Phase 8 social surface: server-owned global and weekly best-row boards with a 60 s cache.

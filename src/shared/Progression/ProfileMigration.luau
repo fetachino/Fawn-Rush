@@ -9,6 +9,7 @@ local WorldConfig = require(Shared.Config.WorldConfig)
 local AnimalConfig = require(Shared.Config.AnimalConfig)
 local DailyRewardConfig = require(Shared.Config.DailyRewardConfig)
 local CosmeticConfig = require(Shared.Config.CosmeticConfig)
+local SettingsRules = require(Shared.Progression.SettingsRules)
 
 local ProfileMigration = {}
 
@@ -109,11 +110,18 @@ local function migrateV1(old, userId: number, now: number)
 	return profile
 end
 
+local function migrateV3(old)
+	local profile = ProfileSchema.clone(old)
+	profile.settings = SettingsRules.normalize(profile.settings)
+	profile.schemaVersion = ProfileSchema.CURRENT_VERSION
+	return profile
+end
+
 local function migrateV2(old)
 	local profile = ProfileSchema.clone(old)
 	profile.purchases = { processed = {} }
-	profile.schemaVersion = ProfileSchema.CURRENT_VERSION
-	return profile
+	profile.schemaVersion = 3
+	return migrateV3(profile)
 end
 
 function ProfileMigration.migrate(old, userId: number, now: number)
@@ -133,6 +141,12 @@ function ProfileMigration.migrate(old, userId: number, now: number)
 	end
 	if version == 2 then
 		local profile = migrateV2(old)
+		local errors = ProfileSchema.validate(profile, userId)
+		if #errors > 0 then return nil, "migration_invalid:" .. table.concat(errors, "; ") end
+		return profile, nil, true
+	end
+	if version == 3 then
+		local profile = migrateV3(old)
 		local errors = ProfileSchema.validate(profile, userId)
 		if #errors > 0 then return nil, "migration_invalid:" .. table.concat(errors, "; ") end
 		return profile, nil, true

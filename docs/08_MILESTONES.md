@@ -23,7 +23,7 @@ Effort is for a single developer; the real schedule assumes two in parallel from
 (Phase 4 still lacks its required binary mesh exports); Phase 5 is **Partial**; Phase 6's server is
 **Built and source-tested**; its client now mirrors the profile, shows level/acorns, claims the daily
 reward and reads live world locks, so Phase 6 is **Partial** rather than invisible. The six automated
-suites (172 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
+suites (174 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
 
 ---
 
@@ -228,11 +228,12 @@ unbuilt screens exist. The register records the remaining subsets and blockers.
 **Implemented foundations.** Central UI tokens and pure HUD geometry helpers; responsive safe-frame
 scaling and viewport/text-scale reflow APIs wired for every currently implemented screen; top-band portrait rotate
 guidance with geometry assertions; button/touch feedback, reduced-motion gates for direct camera/UI effects
-and session-local text scaling; lobby and collection previews with a four-lease cap; gamepad initial
+and profile-backed reduced-motion/text-size settings; lobby and collection previews with a four-lease cap; gamepad initial
 selection; visible run-start outcomes; and a Phase 5 suite that now runs in the executed suite harness.
 
-**Not met.** Many planned screens and component types are absent; pause, mission/reward UI and
-profile-backed settings are disconnected. The shop renders configured-only offers with disclosure, but
+**Not met.** Many planned screens and component types are absent; pause is disconnected. Mission,
+achievement and daily reward UI exist on the Tasks screen, and reduced motion/text size now persist
+through the profile; audio and graphics settings do not. The shop renders configured-only offers with disclosure, but
 every platform id is `0`, so it has no live offer. Rendered screen layouts, cutouts, camera sightlines and
 accessibility still need Studio/device review; touch FOV stays at 70 to avoid risking lateral hazard
 visibility before calibration. Blender exports remain outstanding from Phase 4. Phase 6 server data now
@@ -252,12 +253,12 @@ protected-band layout test passes at six aspect ratios. Every screen reachable a
 **Objective.** Real saving, real economy, real progression. Nothing in this phase may be faked.
 
 **Status: Partial — server Built and source-tested; client partly wired.** The profile store, schema and
-migration, XP/levels, currency gateway, daily rewards, missions, achievements, world-unlock enforcement and
-autosave/final-save lifecycle exist and pass 62 dedicated tests. The client mirrors `ProfileSync`, shows
-level and saved acorns in the lobby, claims the daily reward, disables locked worlds and shows XP/level-ups
-on the results card and an XP bar sits under the lobby world line; level-up animation, daily calendar,
-missions and achievements remain without UI. No exit criterion has been demonstrated
-in Play.
+migration, XP/levels, currency gateway, daily rewards, missions, achievements, world-unlock enforcement,
+profile-backed accessibility settings and autosave/final-save lifecycle exist and pass 64 dedicated tests.
+The client mirrors `ProfileSync`, shows level and saved acorns in the lobby, claims the daily reward,
+disables locked worlds, shows XP/level-ups with a headline animation on the results card, exposes
+missions/achievements/daily on the Tasks screen, and persists reduced motion/text size. The seven-day
+daily schedule is a row list, not the planned calendar. No exit criterion has been demonstrated in Play.
 
 **Dependencies.** Phase 5 (UI to display it), Phase 2 (server lifecycle).
 
@@ -304,7 +305,7 @@ blocker.
 carry ownership and selection; the Customize screen has slot tabs, a six-card grid, two-tap purchase,
 free equipping, unequip and long-ear fit warnings. `UnlockReveal` has seven rarity presentations distinct
 in colour, shape, motion and duration, with sound cue names reserved for Phase 9. The Collection screen
-shows ownership and selection. 62 Phase 6 cases and 11 Phase 8 cases (172 total) pass. **Not built or proven:** cosmetic meshes
+shows ownership and selection. 64 Phase 6 cases and 11 Phase 8 cases (174 total) pass. **Not built or proven:** cosmetic meshes
 and nameplates, a real 3D fitting preview, audio playback, a measured 30 FPS collection scroll, and any
 Play-mode demonstration. `ViewportPreview` still enforces the 4-instance cap for animals only.
 

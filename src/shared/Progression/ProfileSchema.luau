@@ -12,9 +12,10 @@ local XpProgression = require(Shared.Progression.XpProgression)
 local TimeUtil = require(Shared.Util.TimeUtil)
 local DailyRewardConfig = require(Shared.Config.DailyRewardConfig)
 local CosmeticConfig = require(Shared.Config.CosmeticConfig)
+local SettingsRules = require(Shared.Progression.SettingsRules)
 
 local ProfileSchema = {}
-ProfileSchema.CURRENT_VERSION = 3
+ProfileSchema.CURRENT_VERSION = 4
 
 local function isFinite(value): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -79,6 +80,7 @@ function ProfileSchema.defaults(userId: number, now: number?)
 		dailyReward = { lastClaimDay = -1, streak = 0, cycles = 0, totalClaims = 0 },
 		cosmetics = { owned = {}, selected = {} },
 		purchases = { processed = {} },
+		settings = { reducedMotion = false, textScale = SettingsRules.DEFAULT_TEXT_SCALE },
 	}
 end
 
@@ -217,6 +219,10 @@ function ProfileSchema.validate(profile, expectedUserId: number?): { string }
 		errors[#errors + 1] = "dailyReward is invalid"
 	end
 
+	if not SettingsRules.validSaved(profile.settings) then
+		errors[#errors + 1] = "settings is invalid"
+	end
+
 	local cosmetics = profile.cosmetics
 	if type(cosmetics) ~= "table" or not countKeys(cosmetics.owned, 100)
 		or not countKeys(cosmetics.selected, 20) then
@@ -309,6 +315,7 @@ function ProfileSchema.toClientSnapshot(profile, serverNow: number)
 			totalTimePlayed = profile.stats.totalTimePlayed,
 			perWorld = ProfileSchema.clone(profile.stats.perWorld),
 		},
+		settings = ProfileSchema.clone(profile.settings),
 		dailyReward = {
 			eligible = profile.dailyReward.lastClaimDay < day,
 			claimedToday = profile.dailyReward.lastClaimDay == day,

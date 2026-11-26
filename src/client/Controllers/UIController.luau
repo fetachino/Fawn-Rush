@@ -1,5 +1,5 @@
 --!nonstrict
--- UI hub: screen construction, navigation, transitions and session-local accessibility settings.
+-- UI hub: screen construction, navigation, transitions and profile-backed accessibility settings.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +15,7 @@ local WorldConfig = require(Shared.Config.WorldConfig)
 local WorldUnlock = require(Shared.Simulation.WorldUnlock)
 local AnimalConfig = require(Shared.Config.AnimalConfig)
 local CosmeticConfig = require(Shared.Config.CosmeticConfig)
+local SettingsRules = require(Shared.Progression.SettingsRules)
 
 local Theme = require(script.Parent.Parent.UI.Theme)
 local LobbyScreen = require(script.Parent.Parent.UI.Screens.Lobby)
@@ -55,7 +56,8 @@ local pendingAnimalReveal = nil
 local pendingCosmeticReveal = nil
 local busyToken = 0
 local activeScreen = nil
-local settingsState = { reducedMotion = false, textScale = 1 }
+local settingsState = { reducedMotion = false, textScale = SettingsRules.DEFAULT_TEXT_SCALE }
+local settingsSaveToken = 0
 local screens = {}
 local screenScales = {}
 local transitionTokens = {}
@@ -316,7 +318,30 @@ local function applyWorldChip()
 	lobby.setWorld(world, playable, WorldUnlock.describe(world.id))
 end
 
+local function applySettings(values)
+	local clean = SettingsRules.normalize(values)
+	settingsState.reducedMotion = clean.reducedMotion
+	settingsState.textScale = clean.textScale
+	Theme.setReducedMotion(clean.reducedMotion)
+	Theme.setTextScale(clean.textScale)
+	if screenGui then Theme.applyTextScale(screenGui) end
+	if settings then settings.setSettings(settingsState) end
+end
+
+local function persistSettings()
+	settingsSaveToken += 1
+	local token = settingsSaveToken
+	task.delay(0.25, function()
+		if token ~= settingsSaveToken or not ProfileController.isReady() then return end
+		ProfileController.updateSettings(settingsState.reducedMotion, settingsState.textScale)
+	end)
+end
+
 local function applyProfile(snapshot, status, reason)
+	if type(snapshot) == "table" and snapshot.settings ~= nil then
+		applySettings(snapshot.settings)
+		updateScale()
+	end
 	if lobby then
 		lobby.setProfile(snapshot)
 	end
@@ -631,12 +656,14 @@ function UIController.init()
 		onReducedMotion = function(enabled: boolean)
 			settingsState.reducedMotion = enabled
 			Theme.setReducedMotion(enabled)
+			persistSettings()
 		end,
 		onTextScale = function(scale: number)
 			settingsState.textScale = scale
 			Theme.setTextScale(scale)
 			Theme.applyTextScale(screenGui)
 			updateScale()
+			persistSettings()
 		end,
 	})
 	settings.setSettings(settingsState)

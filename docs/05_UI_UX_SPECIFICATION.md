@@ -7,7 +7,7 @@ room with glare on the glass, while a bus is coming. Every rule below is in serv
 
 **Implementation status (Phase 6 client slice).** This document remains the design target, not a claim that
 all screens or components exist. Current source has the lobby, world selection, HUD, results,
-catalogue/detail, customization shell, shop shell and session-local settings. The lobby now shows level and
+catalogue/detail, customization shell, shop shell and profile-backed reduced-motion/text-size settings. The lobby now shows level and
 saved acorns and claims the daily reward; world selection reads live unlock state. Pause, quests, a daily
 calendar, level-up presentation, leaderboard, events, unlock reveal, full account services and purchase/ownership
 flows are not connected. Code-level layout tests execute, but no screen has been Studio-verified.

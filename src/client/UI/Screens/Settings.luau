@@ -1,5 +1,6 @@
 --!nonstrict
--- Session-local accessibility controls. Persistence and graphics services belong to later phases.
+-- Profile-backed accessibility controls. The server validates and saves the values; graphics and
+-- audio services remain later phases.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UIConfig)
@@ -32,7 +33,7 @@ function Settings.create(parent: Instance, callbacks): any
 	end
 	local decrease = Components.button({ parent = panel, name = "TextScaleDown", text = "−", size = UDim2.fromOffset(48, 48), position = UDim2.new(0.56, 0, 0.53, 0), onClick = function() changeTextScale(-0.1) end })
 	local increase = Components.button({ parent = panel, name = "TextScaleUp", text = "+", size = UDim2.fromOffset(48, 48), position = UDim2.new(0.88, 0, 0.53, 0), onClick = function() changeTextScale(0.1) end })
-	local sessionNote = Components.label({ parent = panel, name = "SessionNote", text = "These accessibility choices apply for this session only. Audio, graphics and control services are not connected yet.", font = Theme.fonts.medium, textSize = Theme.type.small, color = Theme.colors.inkMid, wrapped = true, position = UDim2.new(0.5, 0, 0.79, 0), anchor = Vector2.new(0.5, 0.5), size = UDim2.new(0.84, 0, 0, 64) })
+	local sessionNote = Components.label({ parent = panel, name = "SessionNote", text = "Reduced motion and text size are saved to your profile and restored on your next visit. Audio and graphics options are not connected yet.", font = Theme.fonts.medium, textSize = Theme.type.small, color = Theme.colors.inkMid, wrapped = true, position = UDim2.new(0.5, 0, 0.79, 0), anchor = Vector2.new(0.5, 0.5), size = UDim2.new(0.84, 0, 0, 64) })
 
 	local function layout(viewport: Vector2, insets)
 		local metrics = UIConfig.safeFrameMetrics(viewport, insets)

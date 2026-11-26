@@ -30,6 +30,7 @@ local AchievementService = require(script.Parent.Services.AchievementService)
 local InventoryService = require(script.Parent.Services.InventoryService)
 local SocialService = require(script.Parent.Services.SocialService)
 local ProfileRequestRules = require(Shared.Progression.ProfileRequestRules)
+local SettingsRules = require(Shared.Progression.SettingsRules)
 local LobbyBuilder = require(script.Parent.Builders.LobbyBuilder)
 
 Remotes.initServer()
@@ -176,6 +177,11 @@ if profileRequest then
 			if success then AnimalService.evaluatePersistent(player) end
 		elseif request.action == "claim_achievements_ready" then
 			success, reason = AchievementService.claimReady(player)
+		elseif request.action == "update_settings" then
+			success, reason = PlayerDataService.mutate(player, "update_settings", function(profile)
+				SettingsRules.apply(profile, request.reducedMotion, request.textScale)
+				return true
+			end)
 		end
 		if request.action == "unlock_animal" then
 			success, reason = AnimalService.unlockPurchase(player, request.id)

@@ -4,7 +4,7 @@ Living document. Updated at the end of every phase. It exists because the projec
 phone and executed only at the integration gate (`docs/11`), so anything that can only be settled in
 Studio is recorded here as it is found rather than remembered later.
 
-**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, Phase 6 Partial (server plus profile mirror, lobby level/acorns/XP bar, daily claim, live world locks and results progression), Phase 7 Partial (58 cosmetics, equip, seven reveal tiers) and Phase 8 Partial (receipt core plus global/weekly top-10 leaderboards; all platform ids `0`, shop intentionally empty). No Play-mode verification has occurred. Six suites contain 172 `TestKit.it` cases; all 172 executed in edit mode and passed.
+**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, Phase 6 Partial (server plus profile mirror, lobby level/acorns/XP bar, daily claim, live world locks and results progression), Phase 7 Partial (58 cosmetics, equip, seven reveal tiers) and Phase 8 Partial (receipt core plus global/weekly top-10 leaderboards; all platform ids `0`, shop intentionally empty). No Play-mode verification has occurred. Six suites contain 174 `TestKit.it` cases; all 174 executed in edit mode and passed.
 
 ---
 
@@ -36,7 +36,7 @@ rojo serve
 4. Press **Play** (F5) and open the **Output** window immediately.
 
 When all tests pass, the six suites print cumulative `TestKit.report()` lines. The last edit-mode run
-printed the first five totals and ended at 172/172; Play should reproduce them (other boot messages may
+printed the first five totals and ended at 174/174; Play should reproduce them (other boot messages may
 interleave):
 
 ```
@@ -45,7 +45,7 @@ interleave):
 [tests] PASSED 87/87
 [tests] PASSED 99/99
 [tests] PASSED 161/161
-[tests] PASSED 172/172
+[tests] PASSED 174/174
 ```
 
 Phase 2 prints a 50-chunk generation timing and retry count before its report. The edit-mode pass did not
@@ -91,7 +91,7 @@ If the test blocks do not appear, the suites did not load — check for a red re
 | P5-3 | Emulate compact landscape, compact portrait and notched portrait | HUD targets meet 44 physical px; helper rectangles and the portrait rotate hint stay within the viewport/protected band and clear of score, combo and acorns; pad releases when HUD hides |
 | P5-4 | Open/close lobby and catalogue previews repeatedly | Preview count returns to zero on hide/removal; capacity and general failure copy are distinct |
 | P5-5 | Start a run, test refusal, duplicate input and missing response | Server validates world/request; duplicate input cannot start a second session; accepted/refused/timeout paths are visible |
-| P5-6 | Change Shop tabs and revisit; change reduced motion/text scale | Tab selection persists; UI transitions, shake, flashes and pickup sparkles are suppressed under reduced motion; text scale remains session-local |
+| P5-6 | Change Shop tabs and revisit; change reduced motion/text scale | Tab selection persists; UI transitions, shake, flashes and pickup sparkles are suppressed under reduced motion; text scale applies immediately and is saved to the profile |
 | P5-7 | Resize and visit every implemented screen in compact portrait/landscape and expanded layouts | Reflow occurs without clipping or header/action overlap; record any cutout-specific defects. Touch FOV 70 retains lateral hazard visibility pending visual calibration |
 
 These are manual Studio checks. The Phase 5 source suite checks shared helper output and does not prove rendered geometry.
@@ -120,6 +120,7 @@ Ordered by how likely they are to matter.
 | S14 | **OBJ materials in Studio.** The OBJ exporter writes MTL references; whether the 3D Importer honours multi-material OBJs is unverified. The FBX path carries material slots explicitly and is the authoritative one for anything multi-material | Unverified | `assets/blender` |
 | S15 | **Phase 6 is only partly visible.** `ProfileController` mirrors `ProfileSync`, the lobby shows level/acorns and claims the daily reward, the lobby has an XP bar, the world selector reads live locks, and the results card shows XP/level-ups. Level-up animation, daily calendar, missions and achievements still have no UI. Confirm the visible parts are correct and do not imply the missing parts exist | Awaiting Play check | `ReplicatedStorage.Net`, `client/Controllers`, `tools/uicheck.server.lua` |
 | S16 | **Studio memory profiles are not persistence.** An unpublished place cannot reach DataStore, so the server logs a warning and keeps profiles in memory for that Play session. Do not report rejoin persistence from that mode; publish the place or enable Studio API access first | By design | `ProfileStore`, `GameConfig.STUDIO_MEMORY_PROFILES` |
+| S18 | **Accessibility settings need a persistence check.** Reduced motion/text size now save through `update_settings`, but no Play-mode rejoin has proved the round trip. With DataStore access enabled, toggle both controls, leave, rejoin and confirm the Settings screen and root text scale match. An unpublished memory-profile session proves only that session | Awaiting Play check | `SettingsRules`, `ProfileRequestRules`, `UIController`, `Settings.luau` |
 | S17 | **Leaderboard is top-10 and session-local in Studio.** `SocialService`/`LeaderboardStore` use `OrderedDataStore` only when `GameId ~= 0`; an unpublished place shows the `Session board` note. Friends/Personal tabs, nameplates/animal icons and a pinned rank outside the top 10 are not built. Confirm the visible board, stale note and own-row highlight; do not claim cross-server ranking from a Studio run | Awaiting Play check | `SocialService`, `LeaderboardStore`, `Leaderboard.luau` |
 
 Fix order: confirm S3 on screen (two clients), then S10 (do the worlds feel different?), then S1
@@ -161,7 +162,7 @@ Defects found by code inspection. Studio will add its own once the gate runs.
 | Phase 6 audit | P2 | **S2** | Boot | `PresenceService.start` called `SetAttribute` with `.` on an Instance and aborted the service registry | **Fixed and smoke-tested** — colon call; registry initialises and starts |
 | Phase 6 audit | P3 | S3 | Studio testing | An unpublished place cannot use DataStore, so every Studio run failed `profile_unavailable` | **Fixed as a Studio-only test aid** — guarded in-memory fallback with a loud warning; live servers still fail closed |
 | Phase 6 audit | P4 | S3 | Migration | Migrated daily fields (`lastClaimDay`, `streak`, `cycles`, `totalClaims`) were copied without validation | **Fixed** — clamped against the reward schedule |
-| Phase 6 audit | P5 | S4 | Tests | The Phase 6 server had no suite; the day-7 bug survived because nothing exercised the claim path | **Fixed** — 62 Phase 6 cases now; 172/172 across six suites executed in edit mode |
+| Phase 6 audit | P5 | S4 | Tests | The Phase 6 server had no suite; the day-7 bug survived because nothing exercised the claim path | **Fixed** — 64 Phase 6 cases now; 174/174 across six suites executed in edit mode |
 
 ---
 

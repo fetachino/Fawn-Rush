@@ -13,6 +13,7 @@ local MissionRules = require(Shared.Progression.MissionRules)
 local DailyRewardRules = require(Shared.Progression.DailyRewardRules)
 local AchievementRules = require(Shared.Progression.AchievementRules)
 local ProfileRequestRules = require(Shared.Progression.ProfileRequestRules)
+local SettingsRules = require(Shared.Progression.SettingsRules)
 local ProfileViewRules = require(Shared.Progression.ProfileViewRules)
 local ResultsViewRules = require(Shared.Progression.ResultsViewRules)
 local RewardViewRules = require(Shared.Progression.RewardViewRules)
@@ -369,6 +370,31 @@ function Phase6Tests.run()
 			TestKit.expectEqual(profile.dailyReward.streak, #DailyRewardConfig.REWARDS, "streak repaired")
 		end)
 
+		TestKit.it("a v3 record gains bounded settings defaults", function()
+			local old = newProfile(67)
+			old.schemaVersion = 3
+			old.settings = nil
+			local profile, reason, migrated = ProfileMigration.migrate(old, 67, BASE_NOW)
+			TestKit.expectTrue(profile ~= nil, "v3 migration refused: " .. tostring(reason))
+			TestKit.expectTrue(migrated, "v3 migration reported")
+			expectValid(profile, "v3 profile")
+			TestKit.expectEqual(profile.settings.reducedMotion, false, "motion default")
+			TestKit.expectEqual(profile.settings.textScale, SettingsRules.DEFAULT_TEXT_SCALE, "scale default")
+		end)
+
+		TestKit.it("settings outside the allowed range are refused", function()
+			local profile = newProfile(68)
+			profile.settings.textScale = 1.5
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, 68), 1, "large scale refused")
+			profile.settings.textScale = 1.0
+			profile.settings.reducedMotion = "yes"
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, 68), 1, "non-boolean motion refused")
+			profile.settings = { reducedMotion = false, textScale = 1.0 }
+			TestKit.expectTrue(SettingsRules.apply(profile, true, 1.4), "settings change reported")
+			TestKit.expectEqual(profile.settings.textScale, 1.4, "settings applied")
+			TestKit.expectFalse(SettingsRules.apply(profile, true, 1.4), "unchanged settings not reported")
+		end)
+
 		TestKit.it("a v2 record gains purchase markers without losing currency", function()
 			local old = newProfile(66)
 			old.schemaVersion = 2
@@ -487,7 +513,13 @@ function Phase6Tests.run()
 			TestKit.expectFalse(ProfileRequestRules.validate({ action = "sync", requestId = 2147483648 }), "oversized request id")
 			TestKit.expectFalse(ProfileRequestRules.validate({ action = "claim_daily", requestId = 1, id = "x" }), "unexpected id")
 			TestKit.expectFalse(ProfileRequestRules.validate({ action = "unlock_animal", requestId = 1, id = string.rep("a", 25) }), "oversized id")
-			TestKit.expectFalse(ProfileRequestRules.validate({ action = "grant_acorns", requestId = 1 }), "unknown action")
+			local settingsOk, settings = ProfileRequestRules.validate({ action = "update_settings", requestId = 5, reducedMotion = true, textScale = 1.3 })
+		TestKit.expectTrue(settingsOk, "settings accepted")
+		TestKit.expectEqual(settings.textScale, 1.3, "settings scale")
+		TestKit.expectFalse(ProfileRequestRules.validate({ action = "update_settings", requestId = 6, reducedMotion = true, textScale = 1.5 }), "scale cap")
+		TestKit.expectFalse(ProfileRequestRules.validate({ action = "update_settings", requestId = 7, reducedMotion = true }), "scale required")
+		TestKit.expectFalse(ProfileRequestRules.validate({ action = "sync", requestId = 8, reducedMotion = true }), "settings on sync")
+		TestKit.expectFalse(ProfileRequestRules.validate({ action = "grant_acorns", requestId = 1 }), "unknown action")
 		end)
 	end)
 

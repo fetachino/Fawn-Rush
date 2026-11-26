@@ -30,10 +30,10 @@ If P1–P4 fail, stop: this is a setup problem, not a code problem.
 
 Press Play. With `RUN_TESTS_ON_BOOT` enabled, the server runs Phase 2, 3, 4, 5, 6 and 8 suites in order.
 
-**Expected from source counts:** 16, 41, 30, 12, 62 and 11 `TestKit.it` cases respectively (172 total).
+**Expected from source counts:** 16, 41, 30, 12, 64 and 11 `TestKit.it` cases respectively (174 total).
 `TestKit.report()` shares one counter, so an all-passing boot reports cumulative totals of 16/16, 57/57,
-87/87, 99/99, 161/161 and 172/172. The same suites were last executed in Studio edit mode via
-`run-in-roblox`, where they printed `passed=172 failed=0`. `tools/uicheck.server.lua` also constructs the
+87/87, 101/101, 163/163 and 174/174. The same suites were last executed in Studio edit mode via
+`run-in-roblox`, where they printed `passed=174 failed=0`. `tools/uicheck.server.lua` also constructs the
 lobby, world selector, shop, collection, customisation, unlock reveal, progress, leaderboard and results card
 in edit mode and asserts profile text, daily states, lock states, offer disclosure, cosmetics, board rows and
 the progression line. **This is still not a
@@ -106,7 +106,7 @@ Do these in one Play session unless stated. Mark F (fail) with a one-line note.
 | C11 | Collection preview lifecycle | Open/close several species details and navigate away | Preview rotates; live count stays ≤4 and leases release on close, hide or removal | [ ] |
 | C12 | Honest empty states | Open Collection, Customise and Shop | No ownership, offer, purchase or persistence is implied; selected shop tab remains on revisit | [ ] |
 | C13 | Run-start response | Start a run; test refusal and a non-responsive start | Server acceptance waits for course initialization; refusal/timeout is visible and retry is possible | [ ] |
-| C14 | Session accessibility controls | Toggle reduced motion and text scale, then revisit Settings | UI transitions, camera shake, direct flashes and pickup sparkles are suppressed; text scaling applies for this session only. Ambient/character motion still needs accessibility review | [ ] |
+| C14 | Session accessibility controls | Toggle reduced motion and text scale, then revisit Settings | UI transitions, camera shake, direct flashes and pickup sparkles are suppressed; text scaling applies immediately and both choices survive a rejoin when the profile is persistent. Ambient/character motion still needs accessibility review | [ ] |
 | C15 | Responsive screen reflow | Resize between compact portrait, compact landscape and expanded; visit every implemented screen | Layout APIs refresh; catalogue columns and content remain inside the safe frame; rendered behavior is recorded, not inferred from source | [ ] |
 
 ---

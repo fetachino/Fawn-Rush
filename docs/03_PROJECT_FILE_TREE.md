@@ -104,7 +104,7 @@ Shared simulation and configuration modules supply deterministic traffic, chunks
 - `client/Controllers/UIController.luau` constructs and routes screens; `SessionController` owns run request/result correlation.
 - `server/Tests/Phase5Tests.luau` is required by the Studio-only boot test sequence in `server/Bootstrap.server.luau`.
 
-These are UI foundations, not account-backed features. The catalogue does not establish ownership or equipping; shop tabs do not offer or transact; settings are session-local. The Phase 5 tests exercise source helpers and configuration. Their HUD rectangles do not establish rendered Studio geometry.
+These are UI foundations, not account-backed features. The catalogue does not establish ownership or equipping; shop tabs do not offer or transact; reduced motion/text size now persist through the profile, while audio and graphics settings are absent. The Phase 5 tests exercise source helpers and configuration. Their HUD rectangles do not establish rendered Studio geometry.
 
 ---
 

@@ -70,7 +70,7 @@ local function send(payload): boolean
 	return true
 end
 
-local function begin(action: string, id: string?, slot: string?): number
+local function begin(action: string, id: string?, slot: string?, extra: { [string]: any }?): number
 	nextRequestId += 1
 	if nextRequestId > 2147483000 then
 		nextRequestId = 1
@@ -83,6 +83,11 @@ local function begin(action: string, id: string?, slot: string?): number
 	end
 	if slot then
 		payload.slot = slot
+	end
+	if type(extra) == "table" then
+		for key, value in pairs(extra) do
+			payload[key] = value
+		end
 	end
 	if not send(payload) then
 		pending[action] = nil
@@ -126,6 +131,10 @@ end
 
 function ProfileController.equipCosmetic(slot: string, itemId: string?): number
 	return begin("equip_cosmetic", itemId, slot)
+end
+
+function ProfileController.updateSettings(reducedMotion: boolean, textScale: number): number
+	return begin("update_settings", nil, nil, { reducedMotion = reducedMotion, textScale = textScale })
 end
 
 function ProfileController.start()

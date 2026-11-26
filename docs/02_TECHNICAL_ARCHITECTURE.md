@@ -255,53 +255,40 @@ correction beyond a number quietly changing.
 
 ## 7. Data layer
 
-### 7.1 Schema (v3, canonical)
+### 7.1 Schema (v4, canonical)
+
+`shared/Progression/ProfileSchema.luau` is the source of truth. The persisted shape is:
 
 ```lua
 type Profile = {
-	_v: number,                     -- schema version
-	_savedAt: number,               -- os.time() of last write
+	schemaVersion: number,          -- currently 4
 	userId: number,
 	createdAt: number,
-
-	currencies: { acorns: number, golden: number },
-	level: { xp: number, level: number },
-
-	records: {
-		bestRows: number, bestScore: number, bestCombo: number,
-		totalRows: number, totalRuns: number, totalDeaths: number,
-		totalNearMisses: number, playSeconds: number,
-	},
-
-	animals:  { owned: { [string]: boolean }, equipped: string, unlockedAt: { [string]: number } },
-	cosmetics:{ owned: { [string]: boolean }, equipped: { [string]: string? },
-	            loadouts: { Loadout }, equippedLoadout: number },
-
+	currencies: { acorns, goldenAcorns, acornsEarned, acornsSpent, goldenAcornsEarned, goldenAcornsSpent },
+	totalXP: number,
+	level: number,                  -- derived, persisted for validation
+	animals: { owned: { [string]: boolean }, selected: string, unlockedAt: { [string]: number } },
+	worlds: { unlocked: { [string]: boolean } },
+	achievements: { [string]: { progress, complete, claimed } },
 	missions: {
-		daily:  { resetAt: number, entries: { MissionEntry } },
-		weekly: { resetAt: number, entries: { MissionEntry } },
-		rerollsUsed: number,
+		daily:  { period: number, entries: { MissionEntry }, pending: { MissionEntry } },
+		weekly: { period: number, entries: { MissionEntry }, pending: { MissionEntry } },
 	},
-
-	achievements: { [string]: { progress: number, complete: boolean, claimed: boolean } },
-	login: { dayIndex: number, lastClaimAt: number, cycle: number },
-
-	settings: {
-		music: number, sfx: number, ui: number, muted: boolean,
-		graphicsTier: "auto" | "low" | "medium" | "high",
-		reducedMotion: boolean, cameraShake: boolean,
-		inputMap: { [string]: string },     -- action -> key/gamepad code
+	stats: {
+		bestDistance, totalDistance, totalRuns, totalDeaths, totalCollectibles,
+		totalNearMisses, totalTimePlayed, weeklyMissionClaims,
+		perWorld: { [string]: { bestDistance, runs } },
 	},
-
-	stats: { perWorld: { [string]: { bestRows: number, bestScore: number, runs: number } } },
-	purchases: { owned: { [string]: boolean }, productCounts: { [string]: number } },
-	flags: { tutorialDone: boolean, badgesAwarded: { [string]: boolean }, firstRunDone: boolean },
-	badges: { [string]: boolean },       -- platform badge ids already awarded
+	dailyReward: { lastClaimDay, streak, cycles, totalClaims },
+	cosmetics: { owned: { [string]: boolean }, selected: { [string]: string } },
+	purchases: { processed: { [string]: boolean } },   -- receipt markers, bounded
+	settings: { reducedMotion: boolean, textScale: number }, -- textScale 0.9 .. 1.4
 }
 ```
 
-Defaults are produced by `SchemaMigration.defaults()`. Runtime code never indexes the profile without
-a nil-safe read; `ProfileUtil.get(profile, "currencies.acorns", 0)` exists for that.
+All defaults are produced by `ProfileSchema.defaults()`. v1, v2 and v3 records migrate through
+`ProfileMigration`; an unknown future version is refused rather than replaced. The older sketch in this
+section described planned loadouts, audio settings and flags that are not in the persisted schema yet.
 
 ### 7.2 Session-locked store
 

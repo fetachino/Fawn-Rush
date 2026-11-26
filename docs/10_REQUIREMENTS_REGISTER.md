@@ -98,7 +98,7 @@ placeholder text. Both are checked at the Phase 5 exit.
 | C9 | Unlockable worlds | 4, 6 | **Partial** | Five worlds and the unlock rule are built; the server enforces `WORLD_UNLOCK_ENFORCED` against the saved profile and refuses locked-world runs. The client selector now reads live unlock state from `ProfileSync` and disables locked worlds. Missing: an explicit unlock reveal and Play verification. |
 | C10 | Collection completion rewards | 7 | **Pending** | Rewards at set thresholds (per rarity tier, per world) |
 | C11 | Seasonal events | 8 | **Pending** | Event framework, limited cosmetics that return annually, world spotlight modifier |
-| C12 | Persistent player progression | 6 | **Partial** | Schema v3 with v1/v2 migration/validation (v3 adds bounded purchase markers), session-lease DataStore adapter with retry/backoff, autosave, level/currency/mission/achievement/animal state and `BindToClose` save are implemented and tested. In unpublished Studio the adapter deliberately uses in-memory profiles. The client shows loading/unavailable status; missing: live DataStore proof and the 16-player/500-run soak. |
+| C12 | Persistent player progression | 6 | **Partial** | Schema v4 with v1→v2→v3→v4 migration/validation (v3 adds bounded purchase markers, v4 persists reduced motion and 0.9–1.4 text scale), session-lease DataStore adapter with retry/backoff, autosave, level/currency/mission/achievement/animal state and `BindToClose` save are implemented and tested. In unpublished Studio the adapter deliberately uses in-memory profiles. The client shows loading/unavailable status; missing: live DataStore proof and the 16-player/500-run soak. |
 
 **Built 0 · Partial 10 · Pending 2 · Verified 0**
 
@@ -139,7 +139,7 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 
 | ID | Requirement | Phase | Status | Evidence / acceptance to reach Verified |
 |---|---|---|---|---|
-| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 172 `TestKit.it` cases across six suites (16/41/30/12/62/11) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
+| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 174 `TestKit.it` cases across six suites (16/41/30/12/64/11) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
 | E2 | UI navigation testing | 10 | **Pending** | Every screen reachable and back-navigable on a 6-inch phone |
 | E3 | Mobile and desktop testing | 10 | **Pending** | Four device tiers, touch + keyboard + gamepad, portrait and landscape menus |
 | E4 | Multiplayer testing | 10 | **Pending** | 16 simulated players, no interference, no zone or profile leak |
@@ -193,7 +193,7 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 | Phase 7 | B9 | Partial (unchanged) | Collection now shows ownership/selection; shop still hides every unconfigured offer |
 | Phase 8 | D6, D7, D9–D13 | Pending → Partial | Offer catalogue, receipt ledger/processor, `ProcessReceipt`, durable purchase marker + flush, shop cards and receipt tests; `SocialService` + 60 s global/weekly leaderboard + `BOARDS` screen; all platform ids `0` |
 | Phase 8 | D1–D5, D8 | Pending (unchanged) | Config copy only; no pass perk, revive or multiplier is granted |
-| Phase 8 | E1 | Pending (unchanged) | 172 cases across six suites (16/41/30/12/62/11) executed in Studio edit mode; no Play-mode checklist |
+| Phase 8 | E1 | Pending (unchanged) | 174 cases across six suites (16/41/30/12/64/11) executed in Studio edit mode; no Play-mode checklist |
 | Phase 6 client slice | C4, C6, C9, C12 | Partial (unchanged) | `ProfileController` mirrors `ProfileSync`; lobby shows level/acorns and claims daily; world selector reads live locks; results card shows the server progression line. `tools/uicheck.server.lua` constructs the screens and asserts states; the current suite passes (see E1). No Play-mode or rendered-layout evidence |
 
 ---
