@@ -6,12 +6,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local WorldUnlock = require(Shared.Simulation.WorldUnlock)
+local AnimalConfig = require(Shared.Config.AnimalConfig)
+local CosmeticConfig = require(Shared.Config.CosmeticConfig)
 
 local Theme = require(script.Parent.Parent.UI.Theme)
 local LobbyScreen = require(script.Parent.Parent.UI.Screens.Lobby)
@@ -22,6 +25,8 @@ local Shop = require(script.Parent.Parent.UI.Screens.Shop)
 local Settings = require(script.Parent.Parent.UI.Screens.Settings)
 local HUD = require(script.Parent.Parent.UI.Screens.HUD)
 local ResultsScreen = require(script.Parent.Parent.UI.Screens.Results)
+local ProgressScreen = require(script.Parent.Parent.UI.Screens.Progress)
+local UnlockRevealScreen = require(script.Parent.Parent.UI.Screens.UnlockReveal)
 
 local SessionController = require(script.Parent.SessionController)
 local ProfileController = require(script.Parent.ProfileController)
@@ -41,6 +46,10 @@ local shop = nil
 local settings = nil
 local hud = nil
 local results = nil
+local progressScreen = nil
+local unlockReveal = nil
+local pendingAnimalReveal = nil
+local pendingCosmeticReveal = nil
 local busyToken = 0
 local activeScreen = nil
 local settingsState = { reducedMotion = false, textScale = 1 }
@@ -289,6 +298,8 @@ local function updateScale()
 	if settings then settings.layout(viewport, insets) end
 	if hud then hud.layout(viewport, insets) end
 	if results then results.layout(viewport, insets) end
+	if progressScreen then progressScreen.layout(viewport, insets) end
+	if unlockReveal then unlockReveal.layout(viewport, insets) end
 end
 
 local function applyWorldChip()
@@ -307,6 +318,18 @@ local function applyProfile(snapshot, status, reason)
 	if runSelect then
 		runSelect.setProgress(snapshot)
 	end
+	if progressScreen then
+		progressScreen.setProfile(snapshot)
+	end
+	if collection then
+		collection.setProfile(snapshot)
+	end
+	if customize then
+		customize.setProfile(snapshot)
+	end
+	if type(snapshot) == "table" and type(snapshot.animals) == "table" and type(snapshot.animals.selected) == "string" then
+		SessionController.selectedAnimal = snapshot.animals.selected
+	end
 	applyWorldChip()
 	if status ~= "ready" and reason and lobby and lobby.visible() and not pendingStartRequest then
 		lobby.setStatus(reason == "profile_unavailable"
@@ -319,6 +342,76 @@ local function applyProfile(snapshot, status, reason)
 			lobby.setStatus(nil)
 		end
 	end
+end
+
+local UI_ACTION = {
+	claim_daily = "claim_daily",
+	claim_missions_ready = "claim_missions",
+	claim_achievements_ready = "claim_achievements",
+}
+
+local function requestDaily()
+	if not ProfileController.isReady() or ProfileController.isPending("claim_daily") then
+		return
+	end
+	lobby.setDailyBusy(true)
+	if progressScreen then progressScreen.setBusy("claim_daily", true) end
+	ProfileController.claimDaily()
+	task.delay(5, function()
+		if not ProfileController.isPending("claim_daily") then return end
+		ProfileController.clearPending("claim_daily")
+		lobby.setDailyBusy(false)
+		if progressScreen then
+			progressScreen.setBusy("claim_daily", false)
+			progressScreen.setStatus("No response from the server. Check your connection and try again.", true)
+		end
+		lobby.setStatus("No response from the server. Check your connection and try again.")
+	end)
+end
+
+local function requestProgressClaim(uiAction: string, remoteAction: string, method)
+	if not ProfileController.isReady() or ProfileController.isPending(remoteAction) then
+		return
+	end
+	progressScreen.setBusy(uiAction, true)
+	progressScreen.setStatus("Claiming…")
+	method()
+	task.delay(5, function()
+		if not ProfileController.isPending(remoteAction) then return end
+		ProfileController.clearPending(remoteAction)
+		progressScreen.setBusy(uiAction, false)
+		progressScreen.setStatus("No response from the server. Check your connection and try again.", true)
+	end)
+end
+
+local function requestAnimal(action: string, method)
+	if not ProfileController.isReady() or ProfileController.isPending(action) then
+		return
+	end
+	collection.setBusy(true)
+	collection.setStatus("Saving…")
+	method()
+	task.delay(5, function()
+		if not ProfileController.isPending(action) then return end
+		ProfileController.clearPending(action)
+		collection.setBusy(false)
+		collection.setStatus("No response from the server. Check your connection and try again.", true)
+	end)
+end
+
+local function requestCosmetic(action: string, method)
+	if not ProfileController.isReady() or ProfileController.isPending(action) then
+		return
+	end
+	customize.setBusy(true)
+	customize.setStatus("Saving…")
+	method()
+	task.delay(5, function()
+		if not ProfileController.isPending(action) then return end
+		ProfileController.clearPending(action)
+		customize.setBusy(false)
+		customize.setStatus("No response from the server. Check your connection and try again.", true)
+	end)
 end
 
 local function profileMessage(): string
@@ -414,23 +507,38 @@ function UIController.init()
 	lobby = LobbyScreen.create(safeFrame, {
 		onPlay = function() startRun(SessionController.selectedWorld) end,
 		onWorlds = function() changeScreen(runSelect, SessionController.selectedWorld) end,
-		onCollection = function() changeScreen(collection) end,
-		onCustomize = function() changeScreen(customize) end,
-		onShop = function() changeScreen(shop) end,
-		onSettings = function() settings.setSettings(settingsState); changeScreen(settings) end,
-		onDaily = function()
-			if not ProfileController.isReady() or ProfileController.isPending("claim_daily") then
+		onCollection = function()
+			if not ProfileController.isReady() then
+				lobby.setStatus(profileMessage())
+				profileNotice = true
 				return
 			end
-			lobby.setDailyBusy(true)
-			ProfileController.claimDaily()
-			task.delay(5, function()
-				if not ProfileController.isPending("claim_daily") then return end
-				ProfileController.clearPending("claim_daily")
-				lobby.setDailyBusy(false)
-				lobby.setStatus("No response from the server. Check your connection and try again.")
-			end)
+			collection.setProfile(ProfileController.get())
+			changeScreen(collection)
 		end,
+		onCustomize = function()
+			if not ProfileController.isReady() then
+				lobby.setStatus(profileMessage())
+				profileNotice = true
+				return
+			end
+			customize.setProfile(ProfileController.get())
+			customize.setStatus(nil)
+			changeScreen(customize)
+		end,
+		onShop = function() changeScreen(shop) end,
+		onSettings = function() settings.setSettings(settingsState); changeScreen(settings) end,
+		onProgress = function()
+			if not ProfileController.isReady() then
+				lobby.setStatus(profileMessage())
+				profileNotice = true
+				return
+			end
+			progressScreen.setProfile(ProfileController.get())
+			progressScreen.setStatus(nil)
+			changeScreen(progressScreen)
+		end,
+		onDaily = requestDaily,
 	})
 
 	runSelect = RunSelect.create(safeFrame, {
@@ -442,9 +550,58 @@ function UIController.init()
 		onPlay = startRun,
 		onBack = goHome,
 	})
-	collection = Collection.create(safeFrame, { onBack = goHome })
-	customize = Customize.create(safeFrame, { onBack = goHome })
-	shop = Shop.create(safeFrame, { onBack = goHome })
+	progressScreen = ProgressScreen.create(safeFrame, {
+		onBack = goHome,
+		onClaimMissions = function()
+			requestProgressClaim("claim_missions", "claim_missions_ready", ProfileController.claimMissions)
+		end,
+		onClaimAchievements = function()
+			requestProgressClaim("claim_achievements", "claim_achievements_ready", ProfileController.claimAchievements)
+		end,
+		onClaimDaily = requestDaily,
+	})
+	collection = Collection.create(safeFrame, {
+		onBack = goHome,
+		onUnlock = function(animalId: string)
+			pendingAnimalReveal = animalId
+			requestAnimal("unlock_animal", function()
+				ProfileController.unlockAnimal(animalId)
+			end)
+		end,
+		onSelect = function(animalId: string)
+			requestAnimal("select_animal", function()
+				ProfileController.selectAnimal(animalId)
+			end)
+		end,
+	})
+	customize = Customize.create(safeFrame, {
+		onBack = goHome,
+		onBuy = function(itemId: string)
+			pendingCosmeticReveal = itemId
+			requestCosmetic("buy_cosmetic", function()
+				ProfileController.buyCosmetic(itemId)
+			end)
+		end,
+		onEquip = function(slot: string, itemId: string?)
+			requestCosmetic("equip_cosmetic", function()
+				ProfileController.equipCosmetic(slot, itemId)
+			end)
+		end,
+	})
+	shop = Shop.create(safeFrame, {
+		onBack = goHome,
+		onPurchase = function(offer)
+			local localPlayer = Players.LocalPlayer
+			if not localPlayer or not offer then return end
+			pcall(function()
+				if offer.gamepassId and offer.gamepassId > 0 then
+					MarketplaceService:PromptGamePassPurchase(localPlayer, offer.gamepassId)
+				elseif offer.productId and offer.productId > 0 then
+					MarketplaceService:PromptProductPurchase(localPlayer, offer.productId)
+				end
+			end)
+		end,
+	})
 	settings = Settings.create(safeFrame, {
 		onBack = goHome,
 		onReducedMotion = function(enabled: boolean)
@@ -464,6 +621,8 @@ function UIController.init()
 		onPad = function(dir, pressed) InputController.setPad(dir, pressed) end,
 		onJump = function() InputController.queueJump() end,
 	})
+	unlockReveal = UnlockRevealScreen.create(safeFrame, {})
+
 	results = ResultsScreen.create(safeFrame, {
 		onRetry = function()
 			changeScreen(lobby)
@@ -474,7 +633,7 @@ function UIController.init()
 		end,
 	})
 
-	screens = { lobby, runSelect, collection, customize, shop, settings, hud, results }
+	screens = { lobby, runSelect, progressScreen, collection, customize, shop, settings, hud, results }
 	for _, screen in ipairs(screens) do
 		local frame = screen.instance
 		if frame then
@@ -574,16 +733,85 @@ function UIController.start()
 
 	sessionConnections[#sessionConnections + 1] = ProfileController.updated:Connect(applyProfile)
 	sessionConnections[#sessionConnections + 1] = ProfileController.result:Connect(function(payload)
-		if payload.action ~= "claim_daily" then return end
-		lobby.setDailyBusy(false)
-		if payload.success then
-			lobby.setDailyDetail("Claimed!")
-		else
-			local message = payload.reason == "already_claimed"
-				and "Already claimed today. Come back tomorrow."
-				or "The daily reward could not be claimed. Try again."
-			lobby.setStatus(message)
+		if payload.action == "buy_cosmetic" or payload.action == "equip_cosmetic" then
+			customize.setBusy(false)
+			if payload.success then
+				if payload.action == "buy_cosmetic" and pendingCosmeticReveal then
+					local item = CosmeticConfig.get(pendingCosmeticReveal)
+					if item and unlockReveal then unlockReveal.show(item.name, item.rarity, "COSMETIC UNLOCKED") end
+				end
+				pendingCosmeticReveal = nil
+				customize.setStatus(payload.action == "buy_cosmetic" and "Unlocked. Equip it free." or "Loadout saved.")
+				return
+			end
+			pendingCosmeticReveal = nil
+			local reason = payload.reason
+			local message = reason == "insufficient_funds" and "Not enough acorns for this cosmetic."
+				or reason == "already_owned" and "You already own this cosmetic."
+				or reason == "not_owned" and "Unlock this cosmetic before equipping it."
+				or reason == "unknown_cosmetic" and "That cosmetic is no longer available."
+				or reason == "slot_mismatch" and "That cosmetic belongs in another slot."
+				or reason == "profile_unavailable" and "Progress unavailable. Rejoin to try again."
+				or "The cosmetic could not be updated. Try again."
+			customize.setStatus(message, true)
+			return
 		end
+		if payload.action == "unlock_animal" or payload.action == "select_animal" then
+			collection.setBusy(false)
+			if payload.success then
+				if payload.action == "unlock_animal" and pendingAnimalReveal then
+					local animal = AnimalConfig.animals[pendingAnimalReveal]
+					if animal and unlockReveal then unlockReveal.show(animal.name, animal.rarity, "ANIMAL UNLOCKED") end
+				end
+				pendingAnimalReveal = nil
+				collection.setStatus(payload.action == "select_animal" and "Equipped." or "Unlocked!")
+				return
+			end
+			pendingAnimalReveal = nil
+			local reason = payload.reason
+			local message = reason == "insufficient_funds" and "Not enough acorns for this animal."
+				or reason == "already_owned" and "You already own this animal."
+				or reason == "animal_not_owned" and "Equip this animal after unlocking it."
+				or reason == "not_purchasable" and "This animal is unlocked by a challenge, not acorns."
+				or reason == "profile_unavailable" and "Progress unavailable. Rejoin to try again."
+				or "The animal could not be updated. Try again."
+			collection.setStatus(message, true)
+			return
+		end
+		local uiAction = UI_ACTION[payload.action]
+		if not uiAction then return end
+		if progressScreen then progressScreen.setBusy(uiAction, false) end
+		if payload.action == "claim_daily" then
+			lobby.setDailyBusy(false)
+			if payload.success then
+				lobby.setDailyDetail("Claimed!")
+			elseif payload.reason == "already_claimed" then
+				lobby.setStatus("Already claimed today. Come back tomorrow.")
+			else
+				lobby.setStatus("The daily reward could not be claimed. Try again.")
+			end
+		end
+		if payload.success then
+			local message = payload.action == "claim_daily" and "Daily reward saved."
+				or payload.action == "claim_missions_ready" and "Mission rewards saved."
+				or "Achievement rewards saved."
+			if progressScreen then progressScreen.setStatus(message) end
+			return
+		end
+		local message
+		if payload.reason == "nothing_ready" then
+			message = "Nothing is ready to claim yet."
+		elseif payload.reason == "already_claimed" then
+			message = "That reward was already claimed."
+		elseif payload.reason == "profile_unavailable" then
+			message = "Progress unavailable. Rejoin to try again."
+		elseif payload.reason == "reward_apply_failed" then
+			message = "The claim was accepted but rewards failed. Rejoin before retrying."
+		else
+			message = "The reward could not be claimed. Try again."
+		end
+		if progressScreen then progressScreen.setStatus(message, true) end
+		if payload.action == "claim_daily" then lobby.setStatus(message) end
 	end)
 
 	-- A snapshot can arrive while init is still yielding; re-apply the current mirror once.

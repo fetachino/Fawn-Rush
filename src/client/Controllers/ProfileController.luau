@@ -70,7 +70,7 @@ local function send(payload): boolean
 	return true
 end
 
-local function begin(action: string, id: string?): number
+local function begin(action: string, id: string?, slot: string?): number
 	nextRequestId += 1
 	if nextRequestId > 2147483000 then
 		nextRequestId = 1
@@ -80,6 +80,9 @@ local function begin(action: string, id: string?): number
 	local payload = { requestId = requestId, action = action }
 	if id then
 		payload.id = id
+	end
+	if slot then
+		payload.slot = slot
 	end
 	if not send(payload) then
 		pending[action] = nil
@@ -111,6 +114,18 @@ end
 
 function ProfileController.unlockAnimal(animalId: string): number
 	return begin("unlock_animal", animalId)
+end
+
+function ProfileController.selectAnimal(animalId: string): number
+	return begin("select_animal", animalId)
+end
+
+function ProfileController.buyCosmetic(itemId: string): number
+	return begin("buy_cosmetic", itemId)
+end
+
+function ProfileController.equipCosmetic(slot: string, itemId: string?): number
+	return begin("equip_cosmetic", itemId, slot)
 end
 
 function ProfileController.start()

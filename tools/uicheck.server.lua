@@ -6,6 +6,12 @@ local client = StarterPlayer:WaitForChild("StarterPlayerScripts"):WaitForChild("
 local Lobby = require(client.UI.Screens.Lobby)
 local RunSelect = require(client.UI.Screens.RunSelect)
 local ResultsScreen = require(client.UI.Screens.Results)
+local ProgressScreen = require(client.UI.Screens.Progress)
+local CollectionScreen = require(client.UI.Screens.Collection)
+local CustomizeScreen = require(client.UI.Screens.Customize)
+local UnlockRevealScreen = require(client.UI.Screens.UnlockReveal)
+local ShopScreen = require(client.UI.Screens.Shop)
+local MonetizationConfig = require(game:GetService("ReplicatedStorage").Shared.Config.MonetizationConfig)
 
 local function host()
 	local frame = Instance.new("Frame")
@@ -17,6 +23,7 @@ local function text(root, name)
 	local instance = root:FindFirstChild(name, true)
 	assert(instance, name .. " is missing")
 	if instance:IsA("TextLabel") then return instance.Text end
+	if instance:IsA("TextButton") and instance.Text ~= "" then return instance.Text end
 	local label = instance:FindFirstChildWhichIsA("TextLabel")
 	assert(label, name .. " has no label")
 	return label.Text
@@ -33,6 +40,7 @@ lobby.setProfile({
 assert(text(lobbyHost, "WorldLine"):find("LV 7", 1, true), "level is missing from the world line")
 assert(text(lobbyHost, "WorldLine"):find("1,234 acorns", 1, true), "acorns are missing from the world line")
 assert(text(lobbyHost, "DailyButton") == "DAILY +35", "daily reward text")
+assert(lobbyHost:FindFirstChild("TasksButton", true), "tasks entry point")
 assert(text(lobbyHost, "DailyDetail") == "Day 2 of 7", "daily slot detail")
 assert(lobbyHost:FindFirstChild("DailyButton", true).Visible, "daily button should be visible")
 local xpBar = lobbyHost:FindFirstChild("XPBar", true)
@@ -68,14 +76,153 @@ select.setProgress(nil)
 assert(not startActive(), "no profile means locked")
 selectHost:Destroy()
 
+local collectionHost = host()
+local collection = CollectionScreen.create(collectionHost, { onBack = function() end, onUnlock = function() end, onSelect = function() end })
+collection.setProfile({
+	status = "ready",
+	currencies = { acorns = 1000 },
+	animals = { owned = { deer = true, rabbit = true }, selected = "deer" },
+})
+collection.show()
+assert(text(collectionHost, "Species_deer"):find("EQUIPPED", 1, true), "equipped card label")
+assert(text(collectionHost, "Species_rabbit"):find("OWNED", 1, true), "owned card label")
+collection.showAnimal("rabbit")
+assert(text(collectionHost, "AnimalAction") == "EQUIP", "owned animal can equip")
+assert(collectionHost:FindFirstChild("AnimalAction", true).Active, "equip button enabled")
+collection.showAnimal("deer")
+assert(text(collectionHost, "AnimalAction") == "EQUIPPED", "selected animal is labelled")
+assert(not collectionHost:FindFirstChild("AnimalAction", true).Active, "selected animal is disabled")
+collection.showAnimal("cat")
+assert(text(collectionHost, "AnimalAction") == "UNLOCK · 300", "affordable animal purchase label")
+assert(collectionHost:FindFirstChild("AnimalAction", true).Active, "purchase button enabled")
+collection.setProfile({
+	status = "ready",
+	currencies = { acorns = 100 },
+	animals = { owned = { deer = true }, selected = "deer" },
+})
+assert(text(collectionHost, "AnimalAction") == "NEED 300", "insufficient funds label")
+assert(not collectionHost:FindFirstChild("AnimalAction", true).Active, "purchase disabled without funds")
+collection.hide()
+collectionHost:Destroy()
+
+local boughtCosmetic, equippedSlot, equippedCosmetic = nil, nil, nil
+local customizeHost = host()
+local customize = CustomizeScreen.create(customizeHost, {
+	onBack = function() end,
+	onBuy = function(itemId) boughtCosmetic = itemId end,
+	onEquip = function(slot, itemId) equippedSlot = slot; equippedCosmetic = itemId end,
+})
+customize.setProfile({
+	status = "ready",
+	currencies = { acorns = 1000 },
+	animals = { selected = "deer" },
+	cosmetics = { owned = { hat_leaf = true }, selected = { Hat = "hat_leaf" } },
+})
+customize.show()
+assert(text(customizeHost, "Slot_Hat") == "HAT", "cosmetic slot tab")
+assert(text(customizeHost, "Item_1"):find("EQUIPPED", 1, true), "equipped cosmetic card")
+assert(text(customizeHost, "Item_2"):find("UNLOCK", 1, true), "unowned cosmetic card")
+assert(customizeHost:FindFirstChild("Unequip", true).Active, "unequip enabled")
+customize.choose(1)
+assert(equippedSlot == "Hat" and equippedCosmetic == nil, "equipped cosmetic unequips")
+customize.choose(2)
+assert(text(customizeHost, "Item_2"):find("CONFIRM", 1, true), "purchase needs confirmation")
+customize.choose(2)
+assert(boughtCosmetic == "hat_acorn", "confirmed purchase dispatches")
+customize.setSlot("Victory")
+assert(customize.selectedSlot() == "Victory", "slot switch")
+assert(not customizeHost:FindFirstChild("Item_6", true).Visible, "short slot hides extra card")
+customize.hide()
+customizeHost:Destroy()
+
+local shopHost = host()
+local shop = ShopScreen.create(shopHost, { onBack = function() end })
+shop.show()
+assert(text(shopHost, "EmptyState") == "No acorn packs are configured.", "empty acorn shop")
+MonetizationConfig.PRODUCTS[1].productId = 9001
+shop.setTab("Acorns")
+assert(text(shopHost, "Name") == "Small Acorn Pouch", "configured offer name")
+assert(text(shopHost, "Price"):find("R$ 49", 1, true), "configured offer price")
+assert(text(shopHost, "Disclosure"):find("1,000 acorns", 1, true), "disclosure rendered")
+MonetizationConfig.PRODUCTS[1].productId = 0
+shop.setTab("Passes")
+assert(text(shopHost, "EmptyState") == "No passes are configured.", "empty pass shop")
+shop.hide()
+shopHost:Destroy()
+
+local revealHost = host()
+local reveal = UnlockRevealScreen.create(revealHost, { onClose = function() end })
+reveal.show("Wolf Pup", "Legendary", "ANIMAL UNLOCKED")
+assert(reveal.visible(), "reveal visible")
+assert(text(revealHost, "Name") == "Wolf Pup", "reveal name")
+assert(text(revealHost, "Rarity") == "LEGENDARY", "reveal rarity")
+assert(revealHost:FindFirstChild("UnlockReveal", true):GetAttribute("Rarity") == "Legendary", "reveal attribute")
+assert(revealHost:FindFirstChild("Shape", true):FindFirstChild("Glyph") ~= nil, "legendary crown shape")
+reveal.show("Bear Cub", "Mythic", "ANIMAL UNLOCKED")
+assert(#revealHost:FindFirstChild("Shape", true):GetChildren() > 0, "mythic burst shape")
+reveal.show("Moonlit", "Secret", "ANIMAL UNLOCKED")
+assert(revealHost:FindFirstChild("Shape", true):FindFirstChildWhichIsA("UIGradient") ~= nil, "secret prism gradient")
+reveal.hide()
+assert(not reveal.visible(), "reveal hides")
+revealHost:Destroy()
+
+local progressHost = host()
+local progress
+progress = ProgressScreen.create(progressHost, {
+	onBack = function() end,
+	onClaimMissions = function() end,
+	onClaimAchievements = function() end,
+	onClaimDaily = function() end,
+})
+progress.setProfile({
+	status = "ready", level = 7, missionReadyCount = 2,
+	currencies = { acorns = 1234 },
+	dailyReward = { claimedToday = false, eligible = true, nextSlot = 3, nextReward = 45 },
+	achievements = { ready = 1, entries = { distance_50 = { complete = true, claimed = false } } },
+	stats = { bestDistance = 60, totalNearMisses = 0, totalRuns = 1 },
+	animals = { standardOwned = 1 },
+	worlds = { unlocked = { greenwood = true } },
+	missions = {
+		daily = {
+			entries = {
+				daily_distance = { id = "daily_distance", target = 100, progress = 40, complete = false, claimed = false, reward = { acorns = 30, xp = 40 } },
+				daily_collectibles = { id = "daily_collectibles", target = 12, progress = 12, complete = true, claimed = false, reward = { acorns = 35, xp = 35 } },
+			},
+			pending = {},
+		},
+		weekly = { entries = {}, pending = {} },
+	},
+})
+progress.show()
+assert(text(progressHost, "missionsTab"):find("MISSIONS · 2", 1, true), "mission ready count on tab")
+assert(text(progressHost, "ClaimButton") == "CLAIM ALL  ·  2", "mission claim label")
+assert(progressHost:FindFirstChild("ClaimButton", true).Active, "mission claim enabled")
+assert(progressHost:FindFirstChild("mission_daily_distance", true), "mission row")
+assert(progressHost:FindFirstChild("mission_daily_collectibles", true), "ready mission row")
+progress.setTab("achievements")
+assert(text(progressHost, "achievementsTab"):find("ACHIEVEMENTS · 1", 1, true), "achievement ready count")
+assert(progressHost:FindFirstChild("achievement_distance_50", true), "ready achievement row")
+progress.setTab("daily")
+assert(text(progressHost, "ClaimButton") == "CLAIM DAILY", "daily claim label")
+assert(progressHost:FindFirstChild("daily_3", true), "today's daily slot")
+progress.setBusy("claim_daily", true)
+assert(not progressHost:FindFirstChild("ClaimButton", true).Active, "claim disabled while busy")
+progress.setBusy("claim_daily", false)
+progress.setStatus("Daily reward saved.")
+progress.layout(Vector2.new(390, 844))
+assert(progressHost:FindFirstChild("ClaimButton", true).Position.Y.Scale < 0.3, "claim stays above the list on a phone")
+progress.hide()
+progressHost:Destroy()
+
 local resultsHost = host()
 local results = ResultsScreen.create(resultsHost, {})
 results.show({
 	rows = 300, score = 4200, acorns = 35, bestRows = 250,
 	progression = { newBest = true, levelBefore = 2, levelAfter = 3, xpEarned = 120, accountAcornsEarned = 35 },
 })
+assert(text(resultsHost, "Header") == "LEVEL UP · LEVEL 3", "level-up header")
 assert(text(resultsHost, "ProgressLine") == "NEW BEST  ·  LEVEL 3  ·  +120 XP", "results progression line")
 results.hide()
 resultsHost:Destroy()
 
-print("[ui] ok=true lobby=true worlds=true results=true")
+print("[ui] ok=true lobby=true worlds=true shop=true collection=true customize=true reveal=true progress=true results=true")

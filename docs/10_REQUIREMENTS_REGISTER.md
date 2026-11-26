@@ -57,12 +57,12 @@ and a full release pass in Phase 10.
 | B6 | Button animations and transitions | 5 | **Partial** | Button state feedback, cancellable slide/scale transitions, loading feedback and a visible run-start failure state with inline reason exist. Missing fade, modal system, complete state demonstration and device verification. |
 | B7 | Animated currency counters | 5 | **Built** | `Components.currencyPill` animates changed values, flashes gain/spend direction and uses shared number formatting. It is wired to run-only acorns; the saved account balance is shown as lobby text, not through the animated pill, and purchase spending is not connected. |
 | B8 | Character previews | 7 | **Built** | Lobby and collection detail use draggable procedural `ViewportFrame` previews with a shared four-lease cap and release on hide. No cache/inertia; Studio performance remains unverified. |
-| B9 | Collection and shop interfaces | 7, 8 | **Partial** | A catalogue grid/detail and three honest empty shop tabs exist. No ownership/equip, live offers, odds disclosure, or purchase flow. |
-| B10 | Reward and unlock animations | 7 | **Pending** | Rarity-tiered unlock reveal (7 presentations), level-up, mission complete |
+| B9 | Collection and shop interfaces | 7, 8 | **Partial** | Collection shows ownership, selection, animal unlock/equip and a bounded preview. Shop renders only configured offers with verbatim disclosure; every platform id is still `0`, so no live offer or purchase is shown. Missing: owned-pass state and odds (no caches exist). |
+| B10 | Reward and unlock animations | 7 | **Partial** | Seven rarity-tiered unlock presentations (colour, shape, motion, duration) are built and UI-constructed, and the results headline animates a level-up. Mission claims are textual; audio cues are reserved names only. |
 | B11 | Consistent design system | 5 | **Partial** | Central colours, type, spacing, elevation/motion/breakpoint tokens, contrast checks, reduced-motion gating for direct camera/UI feedback and text-scale foundations exist. Full component coverage, planned primitives and Studio accessibility review remain incomplete; ambient/character motion is not comprehensively gated. |
 | B12 | Professional visual effects | 9 | **Partial** | Server-side atmosphere/bloom/colour grade; acorn spin + bob; near-miss flash, capped camera offset shake, pickup sparkle and death flash. Reduced motion now suppresses the latter feedback. Missing: pooled emitter system, speed lines, unlock radial and measured tier-based particle budgets; visual quality/performance remain Studio work. |
 
-**Built 6 · Partial 5 · Pending 1 · Verified 0**
+**Built 6 · Partial 6 · Pending 0 · Verified 0**
 
 **Non-negotiable for B:** no default-looking Roblox buttons anywhere, and no screen ships with
 placeholder text. Both are checked at the Phase 5 exit.
@@ -87,9 +87,9 @@ placeholder text. Both are checked at the Phase 5 exit.
 
 | ID | Requirement | Phase | Status | Evidence / acceptance to reach Verified |
 |---|---|---|---|---|
-| C1 | Animal collection | 7 | **Pending** | 13 animals ownable, equippable, persisted; collection screen |
-| C2 | Character rarity | 7 | **Pending** | 7 tiers with distinct colour **and shape** and unlock presentation (`01` §9.2) |
-| C3 | Cosmetic inventory | 7 | **Pending** | 10 slots, ~58 items, equip/unequip, fit warnings, loadouts |
+| C1 | Animal collection | 7 | **Partial** | 13 animals are ownable/selectable through `AnimalService` and persisted in the profile; the Collection screen shows cards, ownership, selection, purchase confirmation and detail. Missing: cosmetic mesh fitting and Play verification. |
+| C2 | Character rarity | 7 | **Partial** | Animal config spans all seven tiers. `UnlockRevealRules` gives each tier a distinct colour, shape, motion and duration. Collection card border shapes are not yet tier-specific and there is no Play evidence. |
+| C3 | Cosmetic inventory | 7 | **Partial** | `CosmeticConfig` has exactly 58 items across 10 slots; `InventoryService` buys/equips, ownership and selection persist, the Customize screen has two-tap purchase, free equip, unequip and long-ear fit warnings. Missing: loadouts, mesh previews and performance evidence. |
 | C4 | XP and levels | 6 | **Partial** | Shared `XpProgression` curve to level 100, server-only `awardXP`, per-source/per-run caps, level-up acorn reward and world gates are implemented and covered by Phase 6 tests. The lobby shows the current level with an XP bar and the results card shows XP and level-ups; missing: level-up animation and live tuning. |
 | C5 | Daily and weekly missions | 6 | **Partial** | 3 daily / 5 weekly missions, UTC period rotation, archived unclaimed rewards, server-only progress from validated run events and exactly-once claims are implemented and tested. Missing: mission screen, claim button and any client notification. |
 | C6 | Daily rewards | 6 | **Partial** | Seven-slot claim schedule, one claim per UTC day, no streak reset on a missed day, and the slot-7 schema bug fixed; service-level test paid days 1 and 7 (25 and 150 acorns). The lobby has a one-tap claim with claimed/disabled states; missing: calendar/schedule UI and Play verification. |
@@ -98,9 +98,9 @@ placeholder text. Both are checked at the Phase 5 exit.
 | C9 | Unlockable worlds | 4, 6 | **Partial** | Five worlds and the unlock rule are built; the server enforces `WORLD_UNLOCK_ENFORCED` against the saved profile and refuses locked-world runs. The client selector now reads live unlock state from `ProfileSync` and disables locked worlds. Missing: an explicit unlock reveal and Play verification. |
 | C10 | Collection completion rewards | 7 | **Pending** | Rewards at set thresholds (per rarity tier, per world) |
 | C11 | Seasonal events | 8 | **Pending** | Event framework, limited cosmetics that return annually, world spotlight modifier |
-| C12 | Persistent player progression | 6 | **Partial** | Schema v2 with v1 migration/validation, session-lease DataStore adapter with retry/backoff, autosave, level/currency/mission/achievement/animal state and `BindToClose` save are implemented and tested. In unpublished Studio the adapter deliberately uses in-memory profiles. The client shows loading/unavailable status; missing: live DataStore proof and the 16-player/500-run soak. |
+| C12 | Persistent player progression | 6 | **Partial** | Schema v3 with v1/v2 migration/validation (v3 adds bounded purchase markers), session-lease DataStore adapter with retry/backoff, autosave, level/currency/mission/achievement/animal state and `BindToClose` save are implemented and tested. In unpublished Studio the adapter deliberately uses in-memory profiles. The client shows loading/unavailable status; missing: live DataStore proof and the 16-player/500-run soak. |
 
-**Built 0 · Partial 7 · Pending 5 · Verified 0**
+**Built 0 · Partial 10 · Pending 2 · Verified 0**
 
 **Non-negotiable for C:** no mechanic may punish a returning player, and no limited-time item may be
 required for normal progression (`docs/01` §18).
@@ -116,16 +116,16 @@ required for normal progression (`docs/01` §18).
 | D3 | Exclusive animal bundles | 8 | **Pending** | Cosmetic colour variants only — never an animal that is otherwise unobtainable by play |
 | D4 | Premium cosmetic trails | 8 | **Pending** | 5 trails; no gameplay effect |
 | D5 | Double Acorns gamepass | 8 | **Pending** | Source whitelist from `docs/07` §2.1; a test asserts every source key exists in the table |
-| D6 | Developer products | 8 | **Pending** | Three acorn packs, revive, seasonal bundle; ids `0` until created |
-| D7 | Currency bundles | 8 | **Pending** | Acorn packs with honest per-Robux math, no fake "best value" |
+| D6 | Developer products | 8 | **Partial** | `MonetizationConfig` defines three acorn packs, a revive and a seasonal bundle with server grant tables. All product ids are `0`, so `visible()` hides every one and no live purchase exists. |
+| D7 | Currency bundles | 8 | **Partial** | Three acorn packs carry fixed server amounts, exact per-Robux math and disclosure copied verbatim into the shop. No purchase has been made and no id is configured. |
 | D8 | Optional revives | 8 | **Pending** | One per run, same tile, loses combo, disabled in ranked modes |
-| D9 | Professional shop UI | 8 | **Pending** | Three tabs, ownership state, disclosure copy, odds modal for caches |
-| D10 | Secure MarketplaceService integration | 8 | **Pending** | `ProcessReceipt`, `PromptGamePassPurchaseFinished` as a hint only |
-| D11 | Server-side purchase validation | 8 | **Pending** | Price from config, never from the client; balance re-read server-side |
-| D12 | Reliable receipt processing | 8 | **Pending** | Idempotent `ReceiptLedger`, replay test (same `PurchaseId` × 20 grants once) |
-| D13 | Ownership verification | 8 | **Pending** | `UserOwnsGamePassAsync` on join, cached, re-verified; grants only from ownership |
+| D9 | Professional shop UI | 8 | **Partial** | Three tabs (Acorns/Passes/Extras), configured-only offer cards, verbatim disclosure, price and per-Robux math are built and UI-constructed. Ownership state and odds are absent because no pass is owned and no cache exists. |
+| D10 | Secure MarketplaceService integration | 8 | **Partial** | `MarketplaceService.ProcessReceipt` is assigned at boot; client prompts are hints only and grants come from receipts. No live purchase, `PromptGamePassPurchaseFinished` listener or published-place test exists. |
+| D11 | Server-side purchase validation | 8 | **Partial** | Receipts resolve a product from server config, reject unknown/unconfigured ids, write the acorns and a per-`PurchaseId` marker in one profile mutation, then flush before acknowledgement; the client sends no price. Not exercised against a real Marketplace receipt. |
+| D12 | Reliable receipt processing | 8 | **Partial** | `ReceiptLedger` + `ReceiptProcessor` pass the 20-replay test, a failed grant releases its claim, concurrent claims are refused and stale processing claims expire after 300 s. The purchase marker and acorns share one profile mutation, flushed before `PurchaseGranted`. The DataStore ledger path is source-only; no live replay was run. |
+| D13 | Ownership verification | 8 | **Partial** | `MonetizationService.ownsPass` calls `UserOwnsGamePassAsync` once, caches per session and returns false on failure; it is not yet consumed by pass perks. No live ownership check. |
 
-**Built 0 · Partial 0 · Pending 13 · Verified 0**
+**Built 0 · Partial 7 · Pending 6 · Verified 0**
 
 **Blocking dependency:** Phase 8 cannot close without the five gamepass IDs and five product IDs
 created in the Creator Dashboard. Until then every consumer hides its UI (never a dead button).
@@ -139,7 +139,7 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 
 | ID | Requirement | Phase | Status | Evidence / acceptance to reach Verified |
 |---|---|---|---|---|
-| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 142 `TestKit.it` cases across five suites (16/41/30/12/43) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
+| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 161 `TestKit.it` cases across five suites (16/41/30/12/62) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
 | E2 | UI navigation testing | 10 | **Pending** | Every screen reachable and back-navigable on a 6-inch phone |
 | E3 | Mobile and desktop testing | 10 | **Pending** | Four device tiers, touch + keyboard + gamepad, portrait and landscape menus |
 | E4 | Multiplayer testing | 10 | **Pending** | 16 simulated players, no interference, no zone or profile leak |
@@ -151,7 +151,7 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 | E10 | Fixes for critical and high-severity issues | Continuous | **Partial** | The Phase 3 closure audit fixed 1 high-severity and 8 medium/low findings (duplicate lobby animal, dead wildlife speed config, unread chunk version, rounding-based wildlife collision, five weak assertions). All self-found and unverified; Studio findings still start at the gate |
 | E11 | Release readiness checklist | 10 | **Partial** | Defined in `docs/09` §9, not yet executed as a gate |
 
-**Built 0 · Partial 2 · Pending 9 · Verified 0**
+**Built 0 · Partial 3 · Pending 8 · Verified 0**
 
 ---
 
@@ -159,11 +159,11 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 
 | Prompt | Built | Partial | Pending | Verified | Total |
 |---|---|---|---|---|---|
-| B — Visuals & UX | 6 | 5 | 1 | 0 | 12 |
-| C — Progression | 0 | 7 | 5 | 0 | 12 |
-| D — Monetization | 0 | 0 | 13 | 0 | 13 |
+| B — Visuals & UX | 6 | 6 | 0 | 0 | 12 |
+| C — Progression | 0 | 10 | 2 | 0 | 12 |
+| D — Monetization | 0 | 7 | 6 | 0 | 13 |
 | E — QA & polish | 0 | 3 | 8 | 0 | 11 |
-| **Total** | **6** | **15** | **27** | **0** | **48** |
+| **Total** | **6** | **26** | **16** | **0** | **48** |
 
 **Change log** — append one row per status change. Never edit history.
 
@@ -186,7 +186,15 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 | Phase 6 audit | C7 | Pending → Partial | 34 achievements, load/run-end evaluation, claims and tests; badge IDs unconfigured; no UI |
 | Phase 6 audit | C12 | Pending → Partial | Schema v2/migration, session-lease DataStore adapter, autosave and BindToClose save implemented and adapted-tested; live proof and client status absent |
 | Phase 6 audit | E1 | Pending (unchanged) | 134 cases across five suites executed in Studio edit mode, 134/134; no Play-mode gameplay checklist yet |
-| Phase 6 client slice | C4, C6, C9, C12 | Partial (unchanged) | `ProfileController` mirrors `ProfileSync`; lobby shows level/acorns and claims daily; world selector reads live locks; results card shows the server progression line. `tools/uicheck.server.lua` constructs all three screens and asserts states; 142/142 suite cases pass. No Play-mode or rendered-layout evidence |
+| Phase 7 | B10 | Pending → Partial | Seven rarity-tiered unlock presentations; mission feedback still textual |
+| Phase 7 | C1 | Pending → Partial | Animals ownable/selectable/persisted; Collection screen and bounded preview built |
+| Phase 7 | C2 | Pending → Partial | Seven distinct colour/shape/motion/duration tiers; no tier-shaped collection borders yet |
+| Phase 7 | C3 | Pending → Partial | 58 cosmetics / 10 slots, purchase/equip/unequip and fit warnings; no loadouts or meshes |
+| Phase 7 | B9 | Partial (unchanged) | Collection now shows ownership/selection; shop still hides every unconfigured offer |
+| Phase 8 | D6, D7, D9–D13 | Pending → Partial | Offer catalogue, receipt ledger/processor, `ProcessReceipt`, durable purchase marker + flush, shop cards and receipt tests; all platform ids `0` |
+| Phase 8 | D1–D5, D8 | Pending (unchanged) | Config copy only; no pass perk, revive or multiplier is granted |
+| Phase 8 | E1 | Pending (unchanged) | 161 cases across five suites (16/41/30/12/62) executed in Studio edit mode; no Play-mode checklist |
+| Phase 6 client slice | C4, C6, C9, C12 | Partial (unchanged) | `ProfileController` mirrors `ProfileSync`; lobby shows level/acorns and claims daily; world selector reads live locks; results card shows the server progression line. `tools/uicheck.server.lua` constructs the screens and asserts states; the current suite passes (see E1). No Play-mode or rendered-layout evidence |
 
 ---
 

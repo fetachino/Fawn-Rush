@@ -21,11 +21,13 @@ local RunService = require(script.Parent.Services.RunService)
 local ZoneService = require(script.Parent.Services.ZoneService)
 local PlayerDataService = require(script.Parent.Services.PlayerDataService)
 local CurrencyService = require(script.Parent.Services.CurrencyService)
+local MonetizationService = require(script.Parent.Services.MonetizationService)
 local ProgressionService = require(script.Parent.Services.ProgressionService)
 local MissionService = require(script.Parent.Services.MissionService)
 local LoginRewardService = require(script.Parent.Services.LoginRewardService)
 local AnimalService = require(script.Parent.Services.AnimalService)
 local AchievementService = require(script.Parent.Services.AchievementService)
+local InventoryService = require(script.Parent.Services.InventoryService)
 local ProfileRequestRules = require(Shared.Progression.ProfileRequestRules)
 local LobbyBuilder = require(script.Parent.Builders.LobbyBuilder)
 
@@ -35,6 +37,7 @@ Logger.info("Boot", "Remotes initialised")
 local registry = ServiceRegistry.new()
 registry:register("PlayerData", PlayerDataService, 5)
 registry:register("Currency", CurrencyService, 10)
+registry:register("Monetization", MonetizationService, 12)
 registry:register("Progression", ProgressionService, 15)
 registry:register("Missions", MissionService, 25)
 registry:register("LoginRewards", LoginRewardService, 35)
@@ -166,6 +169,12 @@ if profileRequest then
 		end
 		if request.action == "unlock_animal" then
 			success, reason = AnimalService.unlockPurchase(player, request.id)
+		elseif request.action == "select_animal" then
+			success, reason = AnimalService.select(player, request.id)
+		elseif request.action == "buy_cosmetic" then
+			success, reason = InventoryService.purchase(player, request.id)
+		elseif request.action == "equip_cosmetic" then
+			success, reason = InventoryService.equip(player, request.slot, request.id)
 		end
 		sendProgressionResult(player, {
 			requestId = request.requestId, action = request.action,
@@ -194,6 +203,7 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	RunService.playerRemoving(player)
 	PlayerDataService.playerRemoving(player)
+	MonetizationService.forget(player)
 	ZoneService.release(player)
 	RemoteGate.clear(player)
 	startRequestResults[player] = nil

@@ -11,9 +11,10 @@ local AchievementConfig = require(Shared.Config.AchievementConfig)
 local XpProgression = require(Shared.Progression.XpProgression)
 local TimeUtil = require(Shared.Util.TimeUtil)
 local DailyRewardConfig = require(Shared.Config.DailyRewardConfig)
+local CosmeticConfig = require(Shared.Config.CosmeticConfig)
 
 local ProfileSchema = {}
-ProfileSchema.CURRENT_VERSION = 2
+ProfileSchema.CURRENT_VERSION = 3
 
 local function isFinite(value): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -77,6 +78,7 @@ function ProfileSchema.defaults(userId: number, now: number?)
 		stats = newStats(),
 		dailyReward = { lastClaimDay = -1, streak = 0, cycles = 0, totalClaims = 0 },
 		cosmetics = { owned = {}, selected = {} },
+		purchases = { processed = {} },
 	}
 end
 
@@ -220,12 +222,32 @@ function ProfileSchema.validate(profile, expectedUserId: number?): { string }
 		or not countKeys(cosmetics.selected, 20) then
 		errors[#errors + 1] = "cosmetics is invalid"
 	end
+	local purchases = profile.purchases
+	if type(purchases) ~= "table" or not countKeys(purchases.processed, 250) then
+		errors[#errors + 1] = "purchases is invalid"
+	else
+		for purchaseId, processed in pairs(purchases.processed) do
+			if type(purchaseId) ~= "string" or #purchaseId == 0 or #purchaseId > 64 or processed ~= true then
+				errors[#errors + 1] = "purchases.processed contains an invalid entry"
+				break
+			end
+		end
+	end
+
 	if type(profile.cosmetics) == "table" then
 		for id, owned in pairs(profile.cosmetics.owned or {}) do
-			if type(id) ~= "string" or owned ~= true then errors[#errors + 1] = "cosmetics.owned contains an invalid entry"; break end
+			if not CosmeticConfig.get(id) or owned ~= true then
+				errors[#errors + 1] = "cosmetics.owned contains an invalid entry"
+				break
+			end
 		end
 		for slot, id in pairs(profile.cosmetics.selected or {}) do
-			if type(slot) ~= "string" or (id ~= nil and type(id) ~= "string") then errors[#errors + 1] = "cosmetics.selected contains an invalid entry"; break end
+			local item = type(id) == "string" and CosmeticConfig.get(id) or nil
+			if not CosmeticConfig.SLOT_IDS[slot] or not item or item.slot ~= slot
+				or profile.cosmetics.owned[id] ~= true then
+				errors[#errors + 1] = "cosmetics.selected contains an invalid entry"
+				break
+			end
 		end
 	end
 
@@ -261,6 +283,10 @@ function ProfileSchema.toClientSnapshot(profile, serverNow: number)
 		xpIntoLevel = xpIntoLevel,
 		xpNeeded = xpNeeded,
 		currencies = { acorns = profile.currencies.acorns, goldenAcorns = profile.currencies.goldenAcorns },
+		cosmetics = {
+			owned = ProfileSchema.clone(profile.cosmetics.owned),
+			selected = ProfileSchema.clone(profile.cosmetics.selected),
+		},
 		animals = {
 			owned = ProfileSchema.clone(profile.animals.owned),
 			selected = profile.animals.selected,

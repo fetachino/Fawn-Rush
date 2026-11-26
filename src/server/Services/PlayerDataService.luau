@@ -168,6 +168,11 @@ local function savePlayer(player, releaseLock: boolean)
 	return success, saveError
 end
 
+-- Force a durable save before a receipt is acknowledged. Does not release the session lease.
+function PlayerDataService.flush(player)
+	return savePlayer(player, false)
+end
+
 function PlayerDataService.playerRemoving(player)
 	if profiles[player] then accountSessionTime(player) end
 	removing[player] = true

@@ -23,7 +23,7 @@ Effort is for a single developer; the real schedule assumes two in parallel from
 (Phase 4 still lacks its required binary mesh exports); Phase 5 is **Partial**; Phase 6's server is
 **Built and source-tested**; its client now mirrors the profile, shows level/acorns, claims the daily
 reward and reads live world locks, so Phase 6 is **Partial** rather than invisible. The five automated
-suites (142 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
+suites (161 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
 
 ---
 
@@ -231,11 +231,12 @@ guidance with geometry assertions; button/touch feedback, reduced-motion gates f
 and session-local text scaling; lobby and collection previews with a four-lease cap; gamepad initial
 selection; visible run-start outcomes; and a Phase 5 suite that now runs in the executed suite harness.
 
-**Not met.** Many planned screens and component types are absent; collection ownership/equip, real shop
-offers/odds/purchases, pause, mission/reward UI and profile-backed settings are disconnected. Rendered
-screen layouts, cutouts, camera sightlines and accessibility still need Studio/device review; touch FOV stays
-at 70 to avoid risking lateral hazard visibility before calibration. Blender exports remain outstanding
-from Phase 4. Phase 6 server data now exists but has no UI consumer; Phase 8 has not started.
+**Not met.** Many planned screens and component types are absent; pause, mission/reward UI and
+profile-backed settings are disconnected. The shop renders configured-only offers with disclosure, but
+every platform id is `0`, so it has no live offer. Rendered screen layouts, cutouts, camera sightlines and
+accessibility still need Studio/device review; touch FOV stays at 70 to avoid risking lateral hazard
+visibility before calibration. Blender exports remain outstanding from Phase 4. Phase 6 server data now
+drives the lobby and results; Phase 8 has a tested receipt core but no configured product.
 
 **Exit criteria.** Every button in `05` §4.1 has all seven states implemented and demonstrated. The
 protected-band layout test passes at six aspect ratios. Every screen reachable and back-navigable on a
@@ -252,7 +253,7 @@ protected-band layout test passes at six aspect ratios. Every screen reachable a
 
 **Status: Partial — server Built and source-tested; client partly wired.** The profile store, schema and
 migration, XP/levels, currency gateway, daily rewards, missions, achievements, world-unlock enforcement and
-autosave/final-save lifecycle exist and pass 43 dedicated tests. The client mirrors `ProfileSync`, shows
+autosave/final-save lifecycle exist and pass 62 dedicated tests. The client mirrors `ProfileSync`, shows
 level and saved acorns in the lobby, claims the daily reward, disables locked worlds and shows XP/level-ups
 on the results card and an XP bar sits under the lobby world line; level-up animation, daily calendar,
 missions and achievements remain without UI. No exit criterion has been demonstrated
@@ -298,6 +299,15 @@ blocker.
 
 **Objective.** The cast is collectable, ownable, equippable, and previewable without hurting framerate.
 
+**Status: Partial — inventory, equipping, reveal structure.** `CosmeticConfig` defines 58 cosmetics across
+10 slots. `InventoryService` buys and equips through the profile gateway; schema, migration and snapshots
+carry ownership and selection; the Customize screen has slot tabs, a six-card grid, two-tap purchase,
+free equipping, unequip and long-ear fit warnings. `UnlockReveal` has seven rarity presentations distinct
+in colour, shape, motion and duration, with sound cue names reserved for Phase 9. The Collection screen
+shows ownership and selection. 62 Phase 6 cases (161 total) pass. **Not built or proven:** cosmetic meshes
+and nameplates, a real 3D fitting preview, audio playback, a measured 30 FPS collection scroll, and any
+Play-mode demonstration. `ViewportPreview` still enforces the 4-instance cap for animals only.
+
 **Dependencies.** Phase 6 (ownership), Phase 3 (models), Phase 5 (UI).
 
 **Files.** `shared/Config/CosmeticConfig.luau`, `server/Services/InventoryService.luau`,
@@ -319,11 +329,22 @@ Collection scroll holds 30 FPS on the low-tier device.
 **Objective.** Purchases that work, cannot be duplicated, and are honest. Leaderboards that reflect the
 server's truth.
 
+**Status: Partial — receipt core and offer UI; every platform id is `0`.** `MonetizationConfig` defines five
+passes and five products with server-owned grant tables and disclosure copy. `ReceiptLedger` +
+`ReceiptProcessor` prove exactly-once replay (same `PurchaseId` × 20), release a claim on grant failure,
+refuse concurrent claims and reclaim stale claims after 300 s. A receipt writes its acorns and a
+`profile.purchases.processed` marker in one mutation and flushes the profile before acknowledgement;
+`MarketplaceService.ProcessReceipt` is assigned at boot and unknown/unconfigured products are refused. The shop has three tabs and renders only configured offers with verbatim disclosure.
+**Not built or proven:** no pass perk (VIP, loadouts, bundles, trails, Double Acorns), no revive grant, no
+live ownership consumption, no leaderboards/social/events, no live receipt on a published place and no
+purchase test. All ids remain `0`, so the shop is intentionally empty.
+
 **Dependencies.** Phase 6. **Blocked on** platform IDs `[STUDIO]`.
 
 **Files.** `server/Services/{MonetizationService,ShopService,SocialService,LeaderboardStore,BadgeAwardService}.luau`,
-`server/Data/ReceiptLedger.luau`, `shared/Config/{MonetizationConfig,BadgeConfig}.luau`,
-`client/UI/Screens/{Shop,GamepassShop,Leaderboard,EventMenu}.luau`.
+`server/Data/{ReceiptLedger,ReceiptProcessor}.luau`, `shared/Config/MonetizationConfig.luau`,
+`client/UI/Screens/Shop.luau`. **Still planned:** `ShopService`, `SocialService`, `LeaderboardStore`,
+`BadgeAwardService`, `BadgeConfig`, `GamepassShop`, `Leaderboard`, `EventMenu`.
 
 **Exit criteria.** Receipt replay grants exactly once (tested by replaying the same `PurchaseId` 20
 times). Ownership restored on rejoin. Unconfigured ids hide their UI. Leaderboards update from

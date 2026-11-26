@@ -45,8 +45,11 @@ function ResultsScreen.create(parent: Instance, callbacks): any
 	constraint.MaxSize = Vector2.new(520, 520)
 	constraint.Parent = panel
 
-	Components.label({ parent = panel, name = "Header", text = "RUN OVER", font = Theme.fonts.bold, textSize = Theme.type.small, color = Theme.colors.inkLow, position = UDim2.fromOffset(0, 20), size = UDim2.new(1, 0, 0, 20) })
+	local header = Components.label({ parent = panel, name = "Header", text = "RUN OVER", font = Theme.fonts.bold, textSize = Theme.type.small, color = Theme.colors.inkLow, position = UDim2.fromOffset(0, 20), size = UDim2.new(1, 0, 0, 20) })
 	local headline = Components.label({ parent = panel, name = "Headline", text = "0 m", font = Theme.fonts.black, textSize = Theme.type.display, color = Theme.colors.gold, position = UDim2.fromOffset(0, 43), size = UDim2.new(1, 0, 0, 52) })
+	local headlineScale = Instance.new("UIScale")
+	headlineScale.Scale = 1
+	headlineScale.Parent = headline
 	local cause = Components.label({ parent = panel, name = "Cause", text = "", font = Theme.fonts.medium, textSize = Theme.type.body, color = Theme.colors.inkMid, position = UDim2.fromOffset(20, 94), size = UDim2.new(1, -40, 0, 24) })
 	local progressLine = Components.label({ parent = panel, name = "ProgressLine", text = "", font = Theme.fonts.bold, textSize = Theme.type.small, color = Theme.colors.gold, position = UDim2.fromOffset(0, 120), size = UDim2.new(1, -16, 0, 20) })
 	progressLine.TextTruncate = Enum.TextTruncate.AtEnd
@@ -112,6 +115,17 @@ function ResultsScreen.create(parent: Instance, callbacks): any
 		scoreValue.Text = tostring(payload.score or 0)
 		acornValue.Text = "+" .. tostring(payload.acorns or 0)
 		cause.Text = payload.deathCause and ("Hit by " .. payload.deathCause) or "Run complete"
+		local progression = type(payload.progression) == "table" and payload.progression or {}
+		local leveled = (tonumber(progression.levelAfter) or 0) > (tonumber(progression.levelBefore) or 0)
+		header.Text = leveled and ("LEVEL UP · LEVEL %d"):format(progression.levelAfter) or "RUN OVER"
+		header.TextColor3 = leveled and Theme.colors.gold or Theme.colors.inkLow
+		header.TextSize = Theme.resolveTextSize(leveled and Theme.type.h3 or Theme.type.small)
+		header:SetAttribute("ThemeBaseTextSize", leveled and Theme.type.h3 or Theme.type.small)
+		headlineScale.Scale = 1
+		if leveled then
+			headlineScale.Scale = 0.72
+			Theme.tween(headlineScale, Theme.duration("slow"), Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
+		end
 		progressLine.Text = ResultsViewRules.progressLine(payload)
 		progressLine.Visible = progressLine.Text ~= ""
 		progressLine.TextColor3 = payload.progression and payload.progression.newBest

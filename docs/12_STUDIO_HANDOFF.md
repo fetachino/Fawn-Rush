@@ -4,7 +4,7 @@ Living document. Updated at the end of every phase. It exists because the projec
 phone and executed only at the integration gate (`docs/11`), so anything that can only be settled in
 Studio is recorded here as it is found rather than remembered later.
 
-**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, and Phase 6 server Built with a partly wired client (profile mirror, lobby level/acorns/XP bar, daily claim, live world locks, results progression). No Play-mode verification has occurred. Five suites contain 142 `TestKit.it` cases; all 142 executed in edit mode and passed.
+**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, Phase 6 Partial (server plus profile mirror, lobby level/acorns/XP bar, daily claim, live world locks and results progression), Phase 7 Partial (58 cosmetics, equip, seven reveal tiers) and Phase 8 receipt core Partial (all platform ids `0`, shop intentionally empty). No Play-mode verification has occurred. Five suites contain 161 `TestKit.it` cases; all 161 executed in edit mode and passed.
 
 ---
 
@@ -36,7 +36,7 @@ rojo serve
 4. Press **Play** (F5) and open the **Output** window immediately.
 
 When all tests pass, the five suites print cumulative `TestKit.report()` lines. The last edit-mode run
-printed the first four totals and ended at 142/142; Play should reproduce them (other boot messages may
+printed the first four totals and ended at 161/161; Play should reproduce them (other boot messages may
 interleave):
 
 ```
@@ -44,7 +44,7 @@ interleave):
 [tests] PASSED 57/57
 [tests] PASSED 87/87
 [tests] PASSED 99/99
-[tests] PASSED 142/142
+[tests] PASSED 161/161
 ```
 
 Phase 2 prints a 50-chunk generation timing and retry count before its report. The edit-mode pass did not
@@ -159,7 +159,7 @@ Defects found by code inspection. Studio will add its own once the gate runs.
 | Phase 6 audit | P2 | **S2** | Boot | `PresenceService.start` called `SetAttribute` with `.` on an Instance and aborted the service registry | **Fixed and smoke-tested** — colon call; registry initialises and starts |
 | Phase 6 audit | P3 | S3 | Studio testing | An unpublished place cannot use DataStore, so every Studio run failed `profile_unavailable` | **Fixed as a Studio-only test aid** — guarded in-memory fallback with a loud warning; live servers still fail closed |
 | Phase 6 audit | P4 | S3 | Migration | Migrated daily fields (`lastClaimDay`, `streak`, `cycles`, `totalClaims`) were copied without validation | **Fixed** — clamped against the reward schedule |
-| Phase 6 audit | P5 | S4 | Tests | The Phase 6 server had no suite; the day-7 bug survived because nothing exercised the claim path | **Fixed** — 43 Phase 6 cases now; 142/142 executed in edit mode |
+| Phase 6 audit | P5 | S4 | Tests | The Phase 6 server had no suite; the day-7 bug survived because nothing exercised the claim path | **Fixed** — 62 Phase 6 cases now; 161/161 executed in edit mode |
 
 ---
 

@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local WorldConfig = require(Shared.Config.WorldConfig)
 local AnimalConfig = require(Shared.Config.AnimalConfig)
 local ProfileViewRules = require(Shared.Progression.ProfileViewRules)
+local RewardViewRules = require(Shared.Progression.RewardViewRules)
 
 local Theme = require(script.Parent.Parent.Theme)
 local Components = require(script.Parent.Parent.Components)
@@ -92,6 +93,11 @@ function LobbyScreen.create(parent: Instance, callbacks): any
 	local settings = Components.button({
 		name = "SettingsButton", parent = frame, text = "⚙", size = UDim2.fromOffset(48, 48),
 		position = UDim2.new(0.95, 0, 0.07, 0), anchor = Vector2.new(1, 0.5), onClick = callbacks.onSettings,
+	})
+	local tasks = Components.button({
+		name = "TasksButton", parent = frame, text = "TASKS", size = UDim2.fromOffset(104, 44),
+		textSize = Theme.type.small, position = UDim2.new(0.04, 0, 0.07, 0),
+		anchor = Vector2.new(0, 0.5), onClick = callbacks.onProgress,
 	})
 	local dailyEnabled = false
 	local dailyButton = Components.button({
@@ -180,6 +186,7 @@ function LobbyScreen.create(parent: Instance, callbacks): any
 			shop.Position = UDim2.new(0.86, 0, 0.94, 0)
 		end
 		if compact then
+			tasks.instance.Size = UDim2.fromOffset(88, 42)
 			play.Size = UDim2.new(portrait and 0.64 or 0.42, 0, 0, 56)
 			settings.Size = UDim2.fromOffset(48, 48)
 			world.instance.Size = UDim2.new(0.20, 0, 0, 48)
@@ -187,6 +194,7 @@ function LobbyScreen.create(parent: Instance, callbacks): any
 			customize.instance.Size = UDim2.new(0.20, 0, 0, 48)
 			shop.instance.Size = UDim2.new(0.20, 0, 0, 48)
 		else
+			tasks.instance.Size = UDim2.fromOffset(104, 44)
 			play.Size = UDim2.new(portrait and 0.64 or 0.42, 0, 0, 68)
 			settings.Size = UDim2.fromOffset(48, 48)
 			world.instance.Size = UDim2.new(0.20, 0, 0, 54)
@@ -206,6 +214,8 @@ function LobbyScreen.create(parent: Instance, callbacks): any
 		renderWorldLine()
 		xpBar.Visible = view.ready
 		xpFill.Size = UDim2.fromScale(view.ready and view.xpRatio or 0, 1)
+		local ready = RewardViewRules.summary(snapshot).total
+		tasks.setText(ready > 0 and ("TASKS · %d"):format(ready) or "TASKS")
 
 		local daily = ProfileViewRules.dailyButton(snapshot)
 		dailyEnabled = daily.enabled

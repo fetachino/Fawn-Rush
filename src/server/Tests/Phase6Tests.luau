@@ -15,6 +15,13 @@ local AchievementRules = require(Shared.Progression.AchievementRules)
 local ProfileRequestRules = require(Shared.Progression.ProfileRequestRules)
 local ProfileViewRules = require(Shared.Progression.ProfileViewRules)
 local ResultsViewRules = require(Shared.Progression.ResultsViewRules)
+local RewardViewRules = require(Shared.Progression.RewardViewRules)
+local CosmeticConfig = require(Shared.Config.CosmeticConfig)
+local CosmeticRules = require(Shared.Progression.CosmeticRules)
+local UnlockRevealRules = require(Shared.Progression.UnlockRevealRules)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local ReceiptLedger = require(script.Parent.Parent.Data.ReceiptLedger)
+local ReceiptProcessor = require(script.Parent.Parent.Data.ReceiptProcessor)
 local TimeUtil = require(Shared.Util.TimeUtil)
 local ProgressionConfig = require(Shared.Config.ProgressionConfig)
 local MissionConfig = require(Shared.Config.MissionConfig)
@@ -362,6 +369,27 @@ function Phase6Tests.run()
 			TestKit.expectEqual(profile.dailyReward.streak, #DailyRewardConfig.REWARDS, "streak repaired")
 		end)
 
+		TestKit.it("a v2 record gains purchase markers without losing currency", function()
+			local old = newProfile(66)
+			old.schemaVersion = 2
+			old.purchases = nil
+			old.currencies.acorns = 500
+			local profile, reason, migrated = ProfileMigration.migrate(old, 66, BASE_NOW)
+			TestKit.expectTrue(profile ~= nil, "v2 migration refused: " .. tostring(reason))
+			TestKit.expectTrue(migrated, "v2 migration reported")
+			expectValid(profile, "v2 profile")
+			TestKit.expectEqual(profile.currencies.acorns, 500, "acorns preserved")
+			TestKit.expectEqual(next(profile.purchases.processed), nil, "no purchase markers yet")
+		end)
+
+		TestKit.it("purchase markers validate as bounded receipt ids", function()
+			local profile = newProfile()
+			profile.purchases.processed["receipt-abc_123"] = true
+			expectValid(profile, "valid purchase marker")
+			profile.purchases.processed[""] = true
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, profile.userId), 1, "empty marker rejected")
+		end)
+
 		TestKit.it("future and corrupt records are refused, never replaced", function()
 			local future, futureReason = ProfileMigration.migrate({ schemaVersion = 99 }, 1, BASE_NOW)
 			TestKit.expectEqual(future, nil, "future record refused")
@@ -371,7 +399,8 @@ function Phase6Tests.run()
 			TestKit.expectEqual(corruptReason, "invalid_profile", "corrupt reason")
 			local broken, brokenReason = ProfileMigration.migrate({ schemaVersion = 2, totalXP = "lots" }, 1, BASE_NOW)
 			TestKit.expectEqual(broken, nil, "invalid current record refused")
-			TestKit.expectTrue(string.find(tostring(brokenReason), "invalid_profile") == 1, "invalid reason")
+			local reasonText = tostring(brokenReason)
+			TestKit.expectTrue(reasonText:find("invalid_profile", 1, true) == 1 or reasonText:find("migration_invalid", 1, true) == 1, "invalid reason")
 		end)
 
 		TestKit.it("a new record loads with a session lease", function()
@@ -445,6 +474,9 @@ function Phase6Tests.run()
 			local unlockOk, unlock = ProfileRequestRules.validate({ action = "unlock_animal", requestId = 2, id = "deer" })
 			TestKit.expectTrue(unlockOk, "unlock accepted")
 			TestKit.expectEqual(unlock.id, "deer", "unlock id")
+			local selectOk, selection = ProfileRequestRules.validate({ action = "select_animal", requestId = 3, id = "rabbit" })
+			TestKit.expectTrue(selectOk, "select accepted")
+			TestKit.expectEqual(selection.id, "rabbit", "select id")
 		end)
 
 		TestKit.it("rejects extra, missing and malformed fields", function()
@@ -545,6 +577,240 @@ function Phase6Tests.run()
 			TestKit.expectEqual(ResultsViewRules.progressLine({ rows = 150, bestRows = 120 }), "NEW BEST", "legacy record")
 		end)
 	end)
+	TestKit.describe("Reward presentation", function()
+		TestKit.it("mission rows expose progress, state and rewards", function()
+			local snapshot = {
+				missions = {
+					daily = {
+						entries = {
+							daily_distance = { id = "daily_distance", target = 100, progress = 40, complete = false, claimed = false, reward = { acorns = 30, xp = 40 } },
+							daily_collectibles = { id = "daily_collectibles", target = 12, progress = 12, complete = true, claimed = false, reward = { acorns = 35, xp = 35 } },
+						},
+						pending = {},
+					},
+					weekly = { entries = {}, pending = {} },
+				},
+			}
+			local rows = RewardViewRules.missionRows(snapshot, "daily")
+			TestKit.expectEqual(#rows, 3, "three daily rows")
+			TestKit.expectEqual(rows[1].state, "active", "in-progress state")
+			TestKit.expectEqual(rows[1].detail, "Daily · 40 / 100", "progress detail")
+			TestKit.expectTrue(rows[1].reward:find("+30 acorns", 1, true) ~= nil, "acorn reward")
+			TestKit.expectEqual(rows[2].state, "ready", "completed state")
+			TestKit.expectEqual(rows[2].ratio, 1, "completed ratio")
+		end)
+
+		TestKit.it("previous-period missions stay visible and claimable", function()
+			local snapshot = {
+				missions = {
+					weekly = {
+						entries = {},
+						pending = { { id = "weekly_distance", target = 1000, progress = 1000, complete = true, claimed = false, reward = { acorns = 140, xp = 180 } } },
+					},
+				},
+			}
+			local rows = RewardViewRules.missionRows(snapshot, "weekly")
+			TestKit.expectEqual(#rows, 6, "five current plus one previous")
+			TestKit.expectEqual(rows[1].state, "ready", "previous mission ready")
+			TestKit.expectEqual(rows[1].detail, "Previous period · 1000 / 1000", "previous detail")
+		end)
+
+		TestKit.it("achievement rows clamp metrics and mark ready entries", function()
+			local snapshot = {
+				level = 2,
+				stats = { bestDistance = 60, totalNearMisses = 0, totalRuns = 1 },
+				animals = { standardOwned = 1 },
+				worlds = { unlocked = { greenwood = true } },
+				achievements = {
+					entries = {
+						distance_50 = { complete = true, claimed = false },
+						distance_100 = { complete = false, claimed = false },
+					},
+				},
+			}
+			local rows = RewardViewRules.achievementRows(snapshot)
+			TestKit.expectEqual(#rows, 34, "all configured achievements")
+			local byId = {}
+			for _, row in ipairs(rows) do byId[row.id] = row end
+			TestKit.expectEqual(byId.distance_50.state, "ready", "claimed-ready state")
+			TestKit.expectEqual(byId.distance_50.detail, "Best distance · 50 / 50", "completed detail")
+			TestKit.expectEqual(byId.distance_100.detail, "Best distance · 60 / 100", "partial detail")
+		end)
+
+		TestKit.it("daily slots mark today and the claimed slot", function()
+			local ready = RewardViewRules.dailySlots({ dailyReward = { eligible = true, claimedToday = false, nextSlot = 3 } })
+			TestKit.expectEqual(#ready, 7, "seven slots")
+			TestKit.expectEqual(ready[3].state, "today", "third slot is today")
+			TestKit.expectEqual(ready[2].state, "upcoming", "second slot is upcoming")
+			local claimed = RewardViewRules.dailySlots({ dailyReward = { eligible = false, claimedToday = true, nextSlot = 4 } })
+			TestKit.expectEqual(claimed[3].state, "claimed", "previous slot is claimed")
+			TestKit.expectEqual(claimed[4].state, "upcoming", "next slot is upcoming")
+			TestKit.expectEqual(#RewardViewRules.dailySlots(nil), 0, "no snapshot")
+		end)
+
+		TestKit.it("summary counts ready missions, achievements and daily", function()
+			local summary = RewardViewRules.summary({
+				missionReadyCount = 2, achievements = { ready = 3 }, dailyReward = { eligible = true },
+			})
+			TestKit.expectEqual(summary.total, 6, "total ready")
+			TestKit.expectEqual(RewardViewRules.summary(nil).total, 0, "nil summary")
+		end)
+	end)
+	TestKit.describe("Cosmetics", function()
+		TestKit.it("catalogue fills ten slots with unique priced items", function()
+			TestKit.expectEqual(#CosmeticConfig.SLOTS, 10, "ten slots")
+			TestKit.expectEqual(#CosmeticConfig.ITEMS, 58, "fifty-eight cosmetics")
+			local seen = {}
+			for _, item in ipairs(CosmeticConfig.ITEMS) do
+				TestKit.expectFalse(seen[item.id] == true, "unique id " .. item.id)
+				seen[item.id] = true
+				TestKit.expectTrue(CosmeticConfig.SLOT_IDS[item.slot] == true, "known slot")
+				TestKit.expectTrue(item.price >= 400 and item.price <= 6000 and item.price % 1 == 0, "price range")
+			end
+			TestKit.expectEqual(#CosmeticConfig.forSlot("Hat"), 6, "hat count")
+			TestKit.expectEqual(#CosmeticConfig.forSlot("Victory"), 5, "victory count")
+		end)
+
+		TestKit.it("ownership and selection stay separate", function()
+			local profile = newProfile()
+			TestKit.expectFalse(CosmeticRules.owned(profile, "hat_leaf"), "not owned by default")
+			profile.cosmetics.owned.hat_leaf = true
+			TestKit.expectTrue(CosmeticRules.owned(profile, "hat_leaf"), "owned after grant")
+			TestKit.expectEqual(CosmeticRules.validSelection(profile, "Hat", "hat_leaf"), true, "owned hat fits slot")
+			TestKit.expectEqual(CosmeticRules.validSelection(profile, "Face", "hat_leaf"), false, "wrong slot rejected")
+			TestKit.expectEqual(CosmeticRules.validSelection(profile, "Hat", "hat_crown"), false, "unowned rejected")
+			profile.cosmetics.selected.Hat = "hat_leaf"
+			TestKit.expectEqual(CosmeticRules.selectedFor(profile, "Hat"), "hat_leaf", "selection reads back")
+			expectValid(profile, "valid cosmetics")
+		end)
+
+		TestKit.it("fit warnings follow ear length", function()
+			TestKit.expectEqual(CosmeticRules.warningFor("rabbit", "hat_antler"), "May clip long ears", "long ears warned")
+			TestKit.expectEqual(CosmeticRules.warningFor("cat", "hat_antler"), nil, "short ears clear")
+			TestKit.expectEqual(CosmeticRules.warningFor("deer", "hat_leaf"), nil, "no warning item")
+		end)
+
+		TestKit.it("profile validation rejects unknown or unowned cosmetics", function()
+			local profile = newProfile()
+			profile.cosmetics.owned.not_a_real_item = true
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, 1001), 1, "unknown cosmetic")
+			profile = newProfile()
+			profile.cosmetics.selected.Hat = "hat_leaf"
+			TestKit.expectAtLeast(#ProfileSchema.validate(profile, 1001), 1, "unowned selection")
+		end)
+
+		TestKit.it("request envelope accepts buy and equip", function()
+			local buyOk, buy = ProfileRequestRules.validate({ action = "buy_cosmetic", requestId = 1, id = "hat_leaf" })
+			TestKit.expectTrue(buyOk, "buy accepted")
+			TestKit.expectEqual(buy.id, "hat_leaf", "buy id")
+			local equipOk, equip = ProfileRequestRules.validate({ action = "equip_cosmetic", requestId = 2, slot = "Hat", id = "hat_leaf" })
+			TestKit.expectTrue(equipOk, "equip accepted")
+			TestKit.expectEqual(equip.slot, "Hat", "equip slot")
+			TestKit.expectFalse(ProfileRequestRules.validate({ action = "equip_cosmetic", requestId = 3, id = "hat_leaf" }), "equip needs slot")
+			TestKit.expectFalse(ProfileRequestRules.validate({ action = "buy_cosmetic", requestId = 4, id = "hat_leaf", slot = "Hat" }), "buy rejects slot")
+		end)
+
+		TestKit.it("seven reveal tiers differ in colour, shape, motion and duration", function()
+			local colours, shapes, motions, durations = {}, {}, {}, {}
+			for _, rarity in ipairs(UnlockRevealRules.ORDER) do
+				local presentation = UnlockRevealRules.get(rarity)
+				TestKit.expectFalse(colours[presentation.color] == true, "unique colour " .. rarity)
+				TestKit.expectFalse(shapes[presentation.shape] == true, "unique shape " .. rarity)
+				TestKit.expectFalse(motions[presentation.motion] == true, "unique motion " .. rarity)
+				TestKit.expectFalse(durations[presentation.duration] == true, "unique duration " .. rarity)
+				TestKit.expectTrue(type(presentation.soundCue) == "string" and #presentation.soundCue > 0, "sound cue name")
+				colours[presentation.color] = true
+				shapes[presentation.shape] = true
+				motions[presentation.motion] = true
+				durations[presentation.duration] = true
+			end
+			TestKit.expectEqual(UnlockRevealRules.get("Unknown").shape, "circle", "fallback presentation")
+		end)
+
+		TestKit.it("client snapshot mirrors cosmetics", function()
+			local profile = newProfile()
+			profile.cosmetics.owned.hat_leaf = true
+			profile.cosmetics.selected.Hat = "hat_leaf"
+			local snapshot = ProfileSchema.toClientSnapshot(profile, BASE_NOW)
+			TestKit.expectTrue(snapshot.cosmetics.owned.hat_leaf, "owned mirrored")
+			TestKit.expectEqual(snapshot.cosmetics.selected.Hat, "hat_leaf", "selection mirrored")
+		end)
+	end)
+
+	TestKit.describe("Monetization receipts", function()
+		local testProduct = {
+			id = "test_product", productId = 9001, name = "Test", robux = 10, kind = "acorns", acorns = 50,
+			disclosure = "50 acorns.",
+		}
+		local catalog = { [9001] = testProduct }
+
+		TestKit.it("offer catalogue hides every unconfigured id", function()
+			TestKit.expectEqual(#MonetizationConfig.PASSES, 5, "five passes")
+			TestKit.expectEqual(#MonetizationConfig.PRODUCTS, 5, "five products")
+			TestKit.expectEqual(#MonetizationConfig.visible(), 0, "zero ids configured")
+			for _, offer in ipairs(MonetizationConfig.PASSES) do
+				TestKit.expectEqual(offer.gamepassId, 0, "pass id unset")
+				TestKit.expectTrue(#offer.disclosure > 20, "pass disclosure")
+			end
+			for _, offer in ipairs(MonetizationConfig.PRODUCTS) do
+				TestKit.expectEqual(offer.productId, 0, "product id unset")
+				TestKit.expectTrue(#offer.disclosure > 20, "product disclosure")
+				TestKit.expectFalse(string.find(string.lower(offer.disclosure), "best value", 1, true) ~= nil, "no fake best value")
+			end
+			TestKit.expectEqual(MonetizationConfig.acornsPerRobux(MonetizationConfig.PRODUCTS[1]), 1000 / 49, "honest acorn math")
+		end)
+
+		TestKit.it("replaying one PurchaseId twenty times grants once", function()
+			local ledger = ReceiptLedger.new()
+			local grants = 0
+			local lastStatus
+			for _ = 1, 20 do
+				local ok, status = ReceiptProcessor.process({
+					PurchaseId = "receipt-1", ProductId = 9001, PlayerId = 42,
+				}, ledger, function()
+					grants += 1
+					return true
+				end, catalog)
+				lastStatus = status
+				if ok then TestKit.expectEqual(status, "granted", "first grant") end
+			end
+			TestKit.expectEqual(grants, 1, "exactly one grant")
+			TestKit.expectEqual(lastStatus, "already_processed", "replay reported as processed")
+		end)
+
+		TestKit.it("a failed grant releases the claim for a later retry", function()
+			local ledger = ReceiptLedger.new()
+			local receipt = { PurchaseId = "receipt-2", ProductId = 9001, PlayerId = 42 }
+			local firstOk, firstStatus = ReceiptProcessor.process(receipt, ledger, function()
+				return false, "grant_unavailable"
+			end, catalog)
+			TestKit.expectFalse(firstOk, "first attempt fails")
+			TestKit.expectEqual(firstStatus, "grant_unavailable", "grant reason")
+			local retryOk = ReceiptProcessor.process(receipt, ledger, function() return true end, catalog)
+			TestKit.expectTrue(retryOk, "retry succeeds")
+		end)
+
+		TestKit.it("unknown and unconfigured products are never claimed", function()
+			local ledger = ReceiptLedger.new()
+			local ok, status = ReceiptProcessor.process({
+				PurchaseId = "receipt-3", ProductId = 7777, PlayerId = 42,
+			}, ledger, function() return true end, {})
+			TestKit.expectFalse(ok, "unknown product rejected")
+			TestKit.expectEqual(status, "unconfigured_product", "unconfigured reason")
+			TestKit.expectEqual(ledger:status("receipt-3"), nil, "nothing claimed")
+			TestKit.expectFalse(ReceiptProcessor.process({ PurchaseId = "", ProductId = 9001 }, ledger, function() return true end, catalog), "empty purchase id")
+		end)
+		TestKit.it("concurrent processing is refused", function()
+			local ledger = ReceiptLedger.new()
+			TestKit.expectTrue(ledger:claim("receipt-4"), "first claim")
+			local claimed, reason = ledger:claim("receipt-4")
+			TestKit.expectFalse(claimed, "second claim refused")
+			TestKit.expectEqual(reason, "in_progress", "in-progress reason")
+			ledger:release("receipt-4")
+			TestKit.expectTrue(ledger:claim("receipt-4"), "released claim can retry")
+		end)
+	end)
+
 	TestKit.describe("UTC periods", function()
 		TestKit.it("days and weeks align to UTC boundaries", function()
 			TestKit.expectEqual(TimeUtil.utcDay(0), 0, "epoch day")

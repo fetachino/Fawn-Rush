@@ -1,3 +1,60 @@
+## Phase 7/8 slice — 2026-11-25
+
+Completed the inventory/equip/reveal slice of Phase 7 and the receipt/offer foundation of Phase 8. This is
+**not** a Play session and **no purchase or asset id has been invented**: every pass and product id is `0`, so
+the shop intentionally renders no offer until the owner creates them in the Creator Dashboard.
+
+### Added
+
+- **Phase 7 catalogue and inventory**: `CosmeticConfig` defines exactly 58 items across 10 slots;
+  `InventoryService` buys and equips with server-side ownership/balance checks; schema, migration and
+  `ProfileSync` carry owned and selected cosmetics; `CosmeticRules` validates slot/item/ownership and warns
+  when a hat may clip a long-eared animal.
+- **Customize screen**: ten slot tabs, balance and summary, six-card grid, free equip after unlock,
+  two-tap purchase, unequip, busy/status states, and long-ear fit warnings.
+- **Seven-tier unlock reveal**: `UnlockRevealRules` gives Common through Secret distinct colour, shape,
+  motion, duration and a reserved sound-cue name; `UnlockReveal` draws the card and blocks input beneath it.
+  Animal and cosmetic purchases trigger it. No audio asset id is claimed.
+- **Phase 8 offer catalogue**: five passes and five products with server-owned grant tables, verbatim
+  disclosure copy, configured-only visibility and exact acorn-per-Robux data. No fake best-value badge.
+- **Receipt core**: `ReceiptLedger` claims a `PurchaseId` atomically (DataStore `UpdateAsync`; memory in
+  tests), refuses concurrent claims and reclaims a stale claim after 300 s. `ReceiptProcessor` validates the
+  product, grants once and releases a claim on grant failure. `CurrencyService.grantPurchase` writes the
+  acorns and a `profile.purchases.processed` marker in one mutation, then flushes the profile before the
+  receipt is acknowledged; a replay finds the marker and does not double-grant. `MonetizationService`
+  assigns `ProcessReceipt`, caches `UserOwnsGamePassAsync` and refuses unknown/unconfigured products.
+- **Shop UI**: Acorns/Passes/Extras tabs, configured-only cards with name, Robux price, per-Robux math and
+  disclosure, plus an honest empty state. Client prompts are hints only.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **161/161 passed** (cumulative 16, 57, 87, 99, 161).
+  New receipt tests cover 20 replays of one `PurchaseId` granting once, failed-grant release, concurrent
+  refusal, unknown products and catalogue visibility; schema v3 tests cover the v2 migration and the
+  bounded purchase markers.
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true lobby=true worlds=true shop=true
+  collection=true customize=true reveal=true progress=true results=true`.
+- `run-in-roblox --script tools/bootcheck.server.lua`: `[boot] ok=true err=nil`; remote list unchanged.
+- `selene` on the new Phase 7/8 modules: 0 errors, 0 warnings.
+
+### Still missing
+
+- Cosmetic meshes/nameplates, a real 3D cosmetic fitting preview, loadouts, cosmetic audio playback and a
+  measured 30 FPS collection scroll.
+- Every pass perk (VIP, loadouts, bundles, trails, Double Acorns), revive granting, live ownership
+  consumption, leaderboards, social/events and a published-place purchase test.
+- The DataStore ledger path is source-only; the 20-replay proof used the memory backend. The durable
+  flush path is source-reviewed but has not executed against a published DataStore.
+- Play-mode verification of client boot, UI navigation, rendering, input, profile sync and layout.
+
+### Status
+
+Phase 7: **Partial**. Phase 8: **Partial**, blocked on five gamepass ids and five product ids `[STUDIO]`.
+Requirements B10 and C1–C3 move Pending → Partial; D6, D7 and D9–D13 move Pending → Partial. Rollup:
+B 6/6/0, C 0/10/2, D 0/7/6, E 0/3/8; overall **6 Built · 26 Partial · 16 Pending · 0 Verified**.
+
+---
 ## Phase 6 client slice — 2026-11-25
 
 Connected the first client-facing progression surfaces to the tested server. This is **not** a complete

@@ -19,8 +19,8 @@ A multiplayer Roblox game about small animals crossing very dangerous places.
 ## What is built
 
 A Roblox source project with gameplay, five world profiles, partial UI foundations, and a
-server-authoritative Phase 6 progression backend. The five TestKit suites (142 cases) have been
-executed in Roblox Studio edit mode and pass. **No Play-mode session has been recorded**: the lobby,
+server-authoritative Phase 6 progression backend, a Phase 7 inventory/customisation slice and a Phase 8
+receipt core. The five TestKit suites (161 cases) have been executed in Roblox Studio edit mode and pass. **No Play-mode session has been recorded**: the lobby,
 HUD, results card, client controllers and rendered layout remain human-verification work. Phase labels
 distinguish source-built work from Studio-verified work.
 
@@ -100,13 +100,13 @@ rigs; no uploaded mesh IDs are configured.
 | World unlocks | Server-enforced from the saved profile; runs and XP-gated worlds are refused before they start. |
 | Studio persistence | When an unpublished place cannot reach DataStore, Studio uses an explicitly guarded in-memory store so Play sessions remain testable. It never applies to a live server. |
 
-The backend is covered by 43 Phase 6 tests (142 total across five suites), all executed in Studio edit mode.
+The backend is covered by 62 Phase 6 tests (161 total across five suites), all executed in Studio edit mode.
 **The client is now partly wired:** `ProfileController` mirrors `ProfileSync` and sends the legal profile
 requests; the lobby shows level, account acorns, the daily claim and an XP bar; the world selector reads the
-live unlock state; and the results card shows saved XP, level-ups and best-run state. Still missing: level-up
-animation, daily calendar, mission panel, achievement panel and a full profile screen. Ownership, equipping, cosmetics,
-offers, purchases, odds, pause, audio and the rest of the planned screens also remain unfinished.
-Phase 8 has not started.
+live unlock state; and the results card shows saved XP, level-ups and best-run state. The Phase 7 slice adds animal/cosmetic ownership, equipping, 58 cosmetics and seven unlock
+reveals. Still missing: daily calendar, mission panel, achievement panel and a full profile screen;
+cosmetic meshes, loadouts and audio; live offers/purchases, odds, pause and the rest of the planned
+screens. Phase 8's receipt core and shop are source-built, but every platform id is `0`.
 
 ---
 
@@ -182,10 +182,10 @@ run-in-roblox --place FawnRush.rbxl --script tools/runtests.server.lua
 this working tree (2026-11-25) printed:
 
 ```
-[runner] FINAL passed=142 failed=0
+[runner] FINAL passed=161 failed=0
 ```
 
-Because `TestKit` uses one shared counter, the per-suite cumulative totals are 16, 57, 87, 99 and 142.
+Because `TestKit` uses one shared counter, the per-suite cumulative totals are 16, 57, 87, 99 and 161.
 This is a real execution, but it is **edit-mode module testing**, not a Play session: client scripts and
 `Bootstrap.server.luau` do not run under `run-in-roblox`. `tools/bootcheck.server.lua` separately initialised the
 service registry and exercised the profile store (`[boot] ok=true`, all 13 remotes present, second-server
@@ -278,7 +278,7 @@ document.
 
 Honest list. These are real limitations of this slice.
 
-1. **Edit-mode tests have run; Play has not.** The five suites (142 cases) pass under `run-in-roblox`,
+1. **Edit-mode tests have run; Play has not.** The five suites (161 cases) pass under `run-in-roblox`,
    and a manual boot harness started the services and exercised the profile store. No human has pressed
    Play, so the lobby, HUD, results card, client controllers and rendered layout are unverified. Start
    with `docs/11` and then the Phase 5 UI checklist in `docs/12`.
@@ -326,18 +326,18 @@ with one of four statuses — `Pending`, `Partial`, `Built`, `Verified`.
 
 | Prompt | Items | Closed by | Now |
 |---|---|---|---|
-| B — Premium visuals & UX | 12 | Phase 5 (with 3, 4, 7, 9) | 6 built · 5 partial · 1 pending |
-| C — Progression & retention | 12 | Phase 6 (with 4, 7, 8) | 0 built · 7 partial · 5 pending |
-| D — Monetization | 13 | Phase 8 | 13 pending |
+| B — Premium visuals & UX | 12 | Phase 5 (with 3, 4, 7, 9) | 6 built · 6 partial · 0 pending |
+| C — Progression & retention | 12 | Phase 6 (with 4, 7, 8) | 0 built · 10 partial · 2 pending |
+| D — Monetization | 13 | Phase 8 | 0 built · 7 partial · 6 pending |
 | E — QA & polish | 11 | Phase 10, gated every phase | 0 built · 3 partial · 8 pending |
 
-**Current rollup: 6 Built · 15 Partial · 27 Pending · 0 Verified.** Server test suites have been executed,
+**Current rollup: 6 Built · 26 Partial · 16 Pending · 0 Verified.** Server test suites have been executed,
 but no phase has been Play-verified. `Built` in the register means reviewed source implementation only;
 it does not mean Studio-verified.
 
 **Studio integration gate.** `docs/11_PHASE2_VERIFICATION.md` is the rolling Studio gate, not a per-phase
-blocker (`docs/08` "Development posture"). Its automated portion is five suites (142 cases, last run
-142/142); the manual checklists, device/multiplayer matrix and defect log are still outstanding. Phase 5
+blocker (`docs/08` "Development posture"). Its automated portion is five suites (161 cases, last run
+161/161); the manual checklists, device/multiplayer matrix and defect log are still outstanding. Phase 5
 UI checks are in `docs/12`. Release still requires zero open S1/S2 defects.
 
 ---

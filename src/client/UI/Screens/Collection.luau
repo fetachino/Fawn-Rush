@@ -1,5 +1,6 @@
 --!nonstrict
--- Roster catalogue: all species are previewable; ownership/equip state is intentionally not implied.
+-- Roster with saved ownership and selection. The server remains authoritative for both; this
+-- screen only projects ProfileSync and sends intents.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
@@ -19,7 +20,7 @@ local function unlockText(animal): string
 	if unlock.kind == "starter" then
 		return "Starter species"
 	elseif unlock.kind == "acorns" then
-		return ("Catalog requirement: %s acorns"):format(UIConfig.formatNumber(unlock.price or 0))
+		return ("Unlock price: %s acorns"):format(UIConfig.formatNumber(unlock.price or 0))
 	end
 	return unlock.text or "Unlock details are not available"
 end
@@ -34,7 +35,7 @@ function Collection.create(parent: Instance, callbacks): any
 
 	local title = Components.label({ parent = frame, name = "Title", text = "ANIMAL ROSTER", font = Theme.fonts.black, textSize = Theme.type.h1, color = Theme.colors.gold, position = UDim2.new(0.7, 0, 0.1, 0), anchor = Vector2.new(0.5, 0.5), size = UDim2.new(0.6, 0, 0, 44) })
 	local back = Components.button({ parent = frame, name = "Back", text = "BACK", size = UDim2.fromOffset(116, 52), position = UDim2.new(0.08, 0, 0.09, 0), anchor = Vector2.new(0, 0.5), onClick = callbacks.onBack })
-	local notice = Components.label({ parent = frame, name = "CatalogueNotice", text = "13 species · catalogue preview only · ownership is not active", font = Theme.fonts.medium, textSize = Theme.type.small, color = Theme.colors.inkMid, position = UDim2.new(0.5, 0, 0.17, 0), anchor = Vector2.new(0.5, 0.5), size = UDim2.new(0.92, 0, 0, 26) })
+	local notice = Components.label({ parent = frame, name = "CatalogueNotice", text = "13 species · ownership and selection are saved to your profile", font = Theme.fonts.medium, textSize = Theme.type.small, color = Theme.colors.inkMid, position = UDim2.new(0.5, 0, 0.17, 0), anchor = Vector2.new(0.5, 0.5), size = UDim2.new(0.92, 0, 0, 26) })
 
 	local grid = Instance.new("ScrollingFrame")
 	grid.Name = "RosterGrid"
@@ -77,14 +78,52 @@ function Collection.create(parent: Instance, callbacks): any
 	local rarity = Components.label({ parent = detail, name = "Rarity", text = "", font = Theme.fonts.bold, textSize = Theme.type.small, color = Theme.colors.gold, position = UDim2.new(0.5, 0, 0.56, 0), anchor = Vector2.new(0.5, 0.5), size = UDim2.new(0.86, 0, 0, 26) })
 	local description = Components.label({ parent = detail, name = "Description", text = "", font = Theme.fonts.medium, textSize = Theme.type.body, color = Theme.colors.inkMid, wrapped = true, position = UDim2.new(0.5, 0, 0.67, 0), anchor = Vector2.new(0.5, 0.5), size = UDim2.new(0.86, 0, 0, 52) })
 	local unlock = Components.label({ parent = detail, name = "UnlockInfo", text = "", font = Theme.fonts.medium, textSize = Theme.type.small, color = Theme.colors.inkLow, wrapped = true, position = UDim2.new(0.5, 0, 0.79, 0), anchor = Vector2.new(0.5, 0.5), size = UDim2.new(0.86, 0, 0, 42) })
+	local detailStatus = Components.label({ parent = detail, name = "DetailStatus", text = "", font = Theme.fonts.medium, textSize = Theme.type.tiny, color = Theme.colors.inkLow, wrapped = true, position = UDim2.new(0.5, 0, 0.845, 0), anchor = Vector2.new(0.5, 0.5), size = UDim2.new(0.86, 0, 0, 20) })
 	local preview = nil
 	local unavailableMessage = nil
 	local selectedSpeciesId = nil
 	local speciesButtons = {}
-	local detailBack = Components.button({
-		parent = detail, name = "CloseDetail", text = "CLOSE", size = UDim2.fromOffset(140, 48),
-		position = UDim2.new(0.5, 0, 0.93, 0),
+	local owned = {}
+	local selected = "deer"
+	local acorns = 0
+	local busy = false
+	local confirmPurchase = false
+	local refreshAction
+	local action = Components.button({
+		parent = detail, name = "AnimalAction", text = "EQUIP", size = UDim2.new(0.46, 0, 0, 44),
+		position = UDim2.new(0.27, 0, 0.92, 0), anchor = Vector2.new(0.5, 0.5),
 		onClick = function()
+			local animalId = selectedSpeciesId
+			if not animalId or busy then return end
+			if owned[animalId] then
+				if selected == animalId then return end
+				if callbacks.onSelect then
+					callbacks.onSelect(animalId)
+				end
+				return
+			end
+			local animal = AnimalConfig.animals[animalId]
+			local unlockInfo = animal and animal.unlock or {}
+			if unlockInfo.kind ~= "acorns" then return end
+			if not confirmPurchase then
+				confirmPurchase = true
+				detailStatus.Text = "Tap again to confirm this purchase."
+				detailStatus.TextColor3 = Theme.colors.gold
+				refreshAction()
+				return
+			end
+			confirmPurchase = false
+			if callbacks.onUnlock then
+				callbacks.onUnlock(animalId)
+			end
+		end,
+	})
+	local detailBack = Components.button({
+		parent = detail, name = "CloseDetail", text = "CLOSE", size = UDim2.new(0.28, 0, 0, 44),
+		position = UDim2.new(0.73, 0, 0.92, 0), anchor = Vector2.new(0.5, 0.5),
+		onClick = function()
+			confirmPurchase = false
+			detailStatus.Text = ""
 			detail.Visible = false
 			if preview then preview.release(); preview = nil end
 			if unavailableMessage then unavailableMessage:Destroy(); unavailableMessage = nil end
@@ -95,12 +134,68 @@ function Collection.create(parent: Instance, callbacks): any
 		end,
 	})
 
+	refreshAction = function()
+		local animal = selectedSpeciesId and AnimalConfig.animals[selectedSpeciesId]
+		if not animal then
+			action.setText("LOCKED")
+			action.setEnabled(false)
+			return
+		end
+		if busy then
+			action.setText("WORKING…")
+			action.setEnabled(false)
+			return
+		end
+		local unlockInfo = animal.unlock or {}
+		if owned[animal.id] then
+			if selected == animal.id then
+				action.setText("EQUIPPED")
+				action.setEnabled(false)
+			else
+				action.setText("EQUIP")
+				action.setEnabled(true)
+			end
+			return
+		end
+		if unlockInfo.kind == "acorns" then
+			local price = math.max(0, math.floor(tonumber(unlockInfo.price) or 0))
+			if acorns < price then
+				action.setText(("NEED %s"):format(UIConfig.formatNumber(price)))
+				action.setEnabled(false)
+			elseif confirmPurchase then
+				action.setText(("CONFIRM · %s"):format(UIConfig.formatNumber(price)))
+				action.setEnabled(true)
+			else
+				action.setText(("UNLOCK · %s"):format(UIConfig.formatNumber(price)))
+				action.setEnabled(true)
+			end
+			return
+		end
+		action.setText("LOCKED")
+		action.setEnabled(false)
+	end
+
+	local function animalCardText(animalId: string): string
+		local animal = AnimalConfig.animals[animalId]
+		local state
+		if owned[animalId] then
+			state = selected == animalId and "EQUIPPED" or "OWNED"
+		elseif animal.unlock and animal.unlock.kind == "acorns" then
+			state = ("%s acorns"):format(UIConfig.formatNumber(animal.unlock.price or 0))
+		else
+			state = "LOCKED"
+		end
+		return animal.name .. "\n" .. (UIConfig.rarityShapes[animal.rarity] or "●") .. "  " .. animal.rarity .. "\n" .. state
+	end
+
 	local function showAnimal(animalId: string)
 		local animal = AnimalConfig.animals[animalId]
 		if not animal then
 			return
 		end
 		selectedSpeciesId = animalId
+		confirmPurchase = false
+		detailStatus.Text = ""
 		if preview then
 			preview.release()
 			preview = nil
@@ -112,7 +207,8 @@ function Collection.create(parent: Instance, callbacks): any
 		detailName.Text = animal.name
 		rarity.Text = (UIConfig.rarityShapes[animal.rarity] or "●") .. "  " .. animal.rarity
 		description.Text = animal.description .. "\n" .. animal.personality
-		unlock.Text = unlockText(animal) .. " · Equipping is not connected yet"
+		unlock.Text = owned[animalId] and (selected == animalId and "Selected · this animal runs with you" or "Owned · ready to equip") or unlockText(animal)
+		refreshAction()
 		detail.Visible = true
 		if UserInputService.GamepadEnabled then
 			GuiService.SelectedObject = detailBack.instance
@@ -133,7 +229,7 @@ function Collection.create(parent: Instance, callbacks): any
 		local button = Components.button({
 			parent = grid,
 			name = "Species_" .. animalId,
-			text = animal.name .. "\n" .. (UIConfig.rarityShapes[animal.rarity] or "●") .. "  " .. animal.rarity,
+			text = animalCardText(animalId),
 			textSize = Theme.type.small,
 			textColor = badgeColor,
 			wrapped = true,
@@ -142,6 +238,12 @@ function Collection.create(parent: Instance, callbacks): any
 		})
 		button.instance.LayoutOrder = index
 		speciesButtons[animalId] = button
+	end
+
+	local function refreshCards()
+		for animalId, button in pairs(speciesButtons) do
+			button.setText(animalCardText(animalId))
+		end
 	end
 
 	local function layout(viewport: Vector2, insets)
@@ -175,13 +277,51 @@ function Collection.create(parent: Instance, callbacks): any
 	end
 
 	local api = { instance = frame }
+	function api.setProfile(value)
+		owned = {}
+		selected = "deer"
+		acorns = 0
+		if type(value) == "table" then
+			local animals = type(value.animals) == "table" and value.animals or {}
+			for animalId, isOwned in pairs(type(animals.owned) == "table" and animals.owned or {}) do
+				if isOwned == true then
+					owned[animalId] = true
+				end
+			end
+			selected = type(animals.selected) == "string" and animals.selected or "deer"
+			local currencies = type(value.currencies) == "table" and value.currencies or {}
+			acorns = math.max(0, math.floor(tonumber(currencies.acorns) or 0))
+		end
+		refreshCards()
+		if detail.Visible and selectedSpeciesId then
+			local animal = AnimalConfig.animals[selectedSpeciesId]
+			if animal then
+				unlock.Text = owned[selectedSpeciesId] and (selected == selectedSpeciesId and "Selected · this animal runs with you" or "Owned · ready to equip") or unlockText(animal)
+			end
+			refreshAction()
+		end
+	end
+	function api.setBusy(value: boolean)
+		busy = value == true
+		refreshAction()
+	end
+	function api.setStatus(message: string?, isError: boolean?)
+		detailStatus.Text = message or ""
+		detailStatus.TextColor3 = isError and Theme.colors.danger or Theme.colors.gold
+	end
+	function api.showAnimal(animalId: string)
+		showAnimal(animalId)
+	end
 	function api.show()
 		detail.Visible = false
+		confirmPurchase = false
 		frame.Visible = true
 	end
 	function api.hide()
 		frame.Visible = false
 		detail.Visible = false
+		confirmPurchase = false
+		detailStatus.Text = ""
 		if preview then
 			preview.release()
 			preview = nil
