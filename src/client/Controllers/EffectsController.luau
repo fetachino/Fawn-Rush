@@ -24,6 +24,9 @@ local EffectsController = {}
 local gui = nil
 local vignette = nil
 local flashFrame = nil
+local speedFrame = nil
+local speedLines = {}
+local speedAlpha = 0
 local activeEmitters = 0
 local tierName = VfxConfig.DEFAULT_TIER
 
@@ -53,6 +56,31 @@ function EffectsController.init()
 	flashFrame.BackgroundTransparency = 1
 	flashFrame.BorderSizePixel = 0
 	flashFrame.Parent = gui
+
+	-- Combo speed lines: static frames whose alpha follows the combo ladder. No per-frame
+	-- allocation, and reduced motion fades them to zero.
+	speedFrame = Instance.new("Frame")
+	speedFrame.Name = "SpeedLines"
+	speedFrame.Size = UDim2.fromScale(1, 1)
+	speedFrame.BackgroundTransparency = 1
+	speedFrame.BorderSizePixel = 0
+	speedFrame.ClipsDescendants = true
+	speedFrame.Parent = gui
+
+	for index = 1, 12 do
+		local left = index % 2 == 0
+		local line = Instance.new("Frame")
+		line.Name = "Line" .. tostring(index)
+		line.AnchorPoint = left and Vector2.new(0, 0.5) or Vector2.new(1, 0.5)
+		line.Position = UDim2.fromScale(left and 0.015 or 0.985, 0.08 + ((index - 1) / 11) * 0.84)
+		line.Size = UDim2.fromScale(0.08 + (index % 4) * 0.015, 0.004)
+		line.Rotation = left and -7 or 7
+		line.BackgroundColor3 = Color3.fromRGB(255, 248, 232)
+		line.BackgroundTransparency = 1
+		line.BorderSizePixel = 0
+		line.Parent = speedFrame
+		speedLines[#speedLines + 1] = line
+	end
 end
 
 local function flash(color: Color3, alpha: number, duration: number)
@@ -148,6 +176,17 @@ function EffectsController.activeEmitterCount(): number
 	return activeEmitters
 end
 
-function EffectsController.update() end
+function EffectsController.update(dt: number)
+	local target = 0
+	if SessionController.state.active then
+		target = VfxRules.speedLineAlpha(SessionController.state.combo, Theme.reducedMotion)
+	end
+	local rate = math.clamp((tonumber(dt) or 0) * 6, 0, 1)
+	speedAlpha += (target - speedAlpha) * rate
+	local transparency = 1 - speedAlpha
+	for _, line in ipairs(speedLines) do
+		line.BackgroundTransparency = transparency
+	end
+end
 
 return EffectsController

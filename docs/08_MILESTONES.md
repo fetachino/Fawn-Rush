@@ -24,7 +24,7 @@ Effort is for a single developer; the real schedule assumes two in parallel from
 **Built and source-tested**; its client now mirrors the profile, shows level/acorns, claims the daily
 reward and reads live world locks, so Phase 6 is **Partial** rather than invisible. Phase 9 now has an
 explicit audio catalogue and static VFX budgets but no licensed sound. The seven automated suites
-(184 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
+(185 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
 
 ---
 
@@ -306,7 +306,7 @@ blocker.
 carry ownership and selection; the Customize screen has slot tabs, a six-card grid, two-tap purchase,
 free equipping, unequip and long-ear fit warnings. `UnlockReveal` has seven rarity presentations distinct
 in colour, shape, motion and duration, with sound cue names reserved for Phase 9. The Collection screen
-shows ownership and selection. 64 Phase 6, 11 Phase 8 and 10 Phase 9 cases (184 total) pass. **Not built or proven:** cosmetic meshes
+shows ownership and selection. 64 Phase 6, 11 Phase 8 and 11 Phase 9 cases (185 total) pass. **Not built or proven:** cosmetic meshes
 and nameplates, a real 3D fitting preview, audio playback, a measured 30 FPS collection scroll, and any
 Play-mode demonstration. `ViewportPreview` still enforces the 4-instance cap for animals only.
 
@@ -369,8 +369,8 @@ and product has disclosure copy rendered verbatim from config.
 **Status: Partial — catalogue, buses and budget architecture; no licensed audio.** `AudioConfig` lists
 exactly 34 cues and 6 tracks, every one with `assetId = 0`; `AudioRules` validates the catalogue and
 mixing math, and the directors refuse a missing id before creating a Sound. `VfxRules` enforces static
-per-tier emitter/burst caps in `EffectsController`, and shake is capped. Ten Phase 9 cases pass. Missing:
-any actual audio file or id, pooled emitters, speed lines, the unlock radial, measured tier performance
+per-tier emitter/burst caps, shake and combo speed lines in `EffectsController`. Eleven Phase 9 cases
+pass. Missing: any actual audio file or id, pooled emitters, the unlock radial, measured tier performance
 and rendered Play verification.
 
 **Dependencies.** Phase 7/8.
@@ -397,7 +397,7 @@ verified. No sound plays after leaving a run. Vignette/shake within the intensit
 `docs/RELEASE_CHECKLIST.md` now record the evidence levels, external inputs and every open Play/live
 check; the checklist is explicitly **NO-GO**. No published place, platform id, licensed audio, device
 measurement or soak exists, so none of the exit criteria can be signed. The automated edit-mode suite
-(184 cases) is the only completed gate evidence.
+(185 cases) is the only completed gate evidence.
 
 **Dependencies.** All phases. **Blocked on** a published testing place `[LIVE]`.
 

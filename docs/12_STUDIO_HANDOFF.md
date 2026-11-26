@@ -4,7 +4,7 @@ Living document. Updated at the end of every phase. It exists because the projec
 phone and executed only at the integration gate (`docs/11`), so anything that can only be settled in
 Studio is recorded here as it is found rather than remembered later.
 
-**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, Phase 6 Partial (server plus profile mirror, lobby level/acorns/XP bar, daily claim, live world locks and results progression), Phase 7 Partial (58 cosmetics, equip, seven reveal tiers), Phase 8 Partial (receipt core plus global/weekly top-10 leaderboards; all platform ids `0`, shop intentionally empty) and Phase 9 Partial (34-cue/6-track catalogue, all audio ids `0`; static VFX budgets). No Play-mode verification has occurred. Seven suites contain 184 `TestKit.it` cases; all 184 executed in edit mode and passed.
+**Current state:** Phase 1 complete; Phases 2–3 Built, Phase 4 Built with required binary exports outstanding, Phase 5 Partial, Phase 6 Partial (server plus profile mirror, lobby level/acorns/XP bar, daily claim, live world locks and results progression), Phase 7 Partial (58 cosmetics, equip, seven reveal tiers), Phase 8 Partial (receipt core plus global/weekly top-10 leaderboards; all platform ids `0`, shop intentionally empty) and Phase 9 Partial (34-cue/6-track catalogue, all audio ids `0`; static VFX budgets). No Play-mode verification has occurred. Seven suites contain 185 `TestKit.it` cases; all 185 executed in edit mode and passed.
 
 ---
 
@@ -36,7 +36,7 @@ rojo serve
 4. Press **Play** (F5) and open the **Output** window immediately.
 
 When all tests pass, the seven suites print cumulative `TestKit.report()` lines. The last edit-mode run
-printed every stage and ended at 184/184; Play should reproduce them (other boot messages may
+printed every stage and ended at 185/185; Play should reproduce them (other boot messages may
 interleave):
 
 ```
@@ -46,7 +46,7 @@ interleave):
 [tests] PASSED 101/101
 [tests] PASSED 163/163
 [tests] PASSED 174/174
-[tests] PASSED 184/184
+[tests] PASSED 185/185
 ```
 
 Phase 2 prints a 50-chunk generation timing and retry count before its report. The edit-mode pass did not
@@ -123,7 +123,7 @@ Ordered by how likely they are to matter.
 | S16 | **Studio memory profiles are not persistence.** An unpublished place cannot reach DataStore, so the server logs a warning and keeps profiles in memory for that Play session. Do not report rejoin persistence from that mode; publish the place or enable Studio API access first | By design | `ProfileStore`, `GameConfig.STUDIO_MEMORY_PROFILES` |
 | S17 | **Leaderboard is top-10 and session-local in Studio.** `SocialService`/`LeaderboardStore` use `OrderedDataStore` only when `GameId ~= 0`; an unpublished place shows the `Session board` note. Friends/Personal tabs, nameplates/animal icons and a pinned rank outside the top 10 are not built. Confirm the visible board, stale note and own-row highlight; do not claim cross-server ranking from a Studio run | Awaiting Play check | `SocialService`, `LeaderboardStore`, `Leaderboard.luau` |
 | S18 | **Accessibility settings need a persistence check.** Reduced motion/text size now save through `update_settings`, but no Play-mode rejoin has proved the round trip. With DataStore access enabled, toggle both controls, leave, rejoin and confirm the Settings screen and root text scale match. An unpublished memory-profile session proves only that session | Awaiting Play check | `SettingsRules`, `ProfileRequestRules`, `UIController`, `Settings.luau` |
-| S19 | **The game is intentionally silent.** `AudioConfig` lists 34 cues and 6 tracks but every `assetId` is `0`; `AudioRules.isAudible` therefore refuses playback and `MusicDirector`/`SfxDirector` create no Sounds. Do not report missing audio as a regression, and do not paste a random id to "test" it. Confirm no Sound is created during a run, and that the VFX emitter count stays under the selected tier cap | By design until assets exist | `AudioConfig`, `AudioRules`, `AudioController`, `VfxRules` |
+| S19 | **The game is intentionally silent.** `AudioConfig` lists 34 cues and 6 tracks but every `assetId` is `0`; `AudioRules.isAudible` therefore refuses playback and `MusicDirector`/`SfxDirector` create no Sounds. Do not report missing audio as a regression, and do not paste a random id to "test" it. Confirm no Sound is created during a run, the VFX emitter count stays under the selected tier cap, and combo speed lines fade in/out (and vanish under reduced motion) | By design until assets exist | `AudioConfig`, `AudioRules`, `AudioController`, `VfxRules` |
 
 Fix order: confirm S3 on screen (two clients), then S10 (do the worlds feel different?), then S1
 (pose quality), then the rest.
@@ -164,7 +164,7 @@ Defects found by code inspection. Studio will add its own once the gate runs.
 | Phase 6 audit | P2 | **S2** | Boot | `PresenceService.start` called `SetAttribute` with `.` on an Instance and aborted the service registry | **Fixed and smoke-tested** — colon call; registry initialises and starts |
 | Phase 6 audit | P3 | S3 | Studio testing | An unpublished place cannot use DataStore, so every Studio run failed `profile_unavailable` | **Fixed as a Studio-only test aid** — guarded in-memory fallback with a loud warning; live servers still fail closed |
 | Phase 6 audit | P4 | S3 | Migration | Migrated daily fields (`lastClaimDay`, `streak`, `cycles`, `totalClaims`) were copied without validation | **Fixed** — clamped against the reward schedule |
-| Phase 6 audit | P5 | S4 | Tests | The Phase 6 server had no suite; the day-7 bug survived because nothing exercised the claim path | **Fixed** — 64 Phase 6 cases now; 184/184 across seven suites executed in edit mode |
+| Phase 6 audit | P5 | S4 | Tests | The Phase 6 server had no suite; the day-7 bug survived because nothing exercised the claim path | **Fixed** — 64 Phase 6 cases now; 185/185 across seven suites executed in edit mode |
 
 ---
 

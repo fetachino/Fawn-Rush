@@ -1,3 +1,27 @@
+## Combo speed lines — 2026-11-25
+
+Added the remaining screen-level speed cue without introducing an asset or a per-frame allocation.
+
+### Added
+
+- `VfxRules.speedLineAlpha` maps the server-provided combo ladder (1–5) to a bounded 0–0.22 alpha and
+  returns zero under reduced motion or for non-finite input.
+- `EffectsController` builds 12 static edge frames once; `update(dt)` smooths their transparency toward
+  the combo target. No frame creates an Instance, and leaving the run fades them out with `state.active`.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **185/185 passed** (cumulative 16, 57, 87, 101,
+  163, 174, 185). Phase 9 now has 11 cases.
+- `selene` on the changed VFX files: 0 errors, 0 warnings, 0 parse errors.
+
+### Still missing
+
+- Speed lines have not been observed in Play; screen placement and alpha need S19/Play review.
+- No unlock radial, no pooled emitter and no licensed audio.
+
+---
 ## Release-gate paperwork — 2026-11-25
 
 Started the Phase 10 deliverable that does not require a published place: an honest limitations
@@ -15,8 +39,8 @@ inventory and a go/no-go checklist. No gate is signed.
 
 ### State
 
-- Automated evidence is unchanged at **184/184** edit-mode cases; no new execution was claimed for
-  this documentation slice.
+- Automated evidence was **184/184** at this documentation commit; the later speed-line slice raised it
+  to 185/185. No execution was claimed for the paperwork itself.
 - The recovery branch is still unpushed.
 
 ---

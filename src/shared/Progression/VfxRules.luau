@@ -28,6 +28,14 @@ function VfxRules.canEmit(activeEmitters: number, particleCount: number, tierNam
 	return true, nil
 end
 
+function VfxRules.speedLineAlpha(combo: number?, reducedMotion: boolean?): number
+	if reducedMotion then return 0 end
+	local value = tonumber(combo)
+	if not finite(value) or value <= 1 then return 0 end
+	local t = math.clamp((value - 1) / 4, 0, 1)
+	return t * VfxConfig.SPEED_LINE_MAX_ALPHA
+end
+
 function VfxRules.clampShake(intensity: number, duration: number): (number, number)
 	local value = tonumber(intensity) or 0
 	if value ~= value or value == math.huge or value == -math.huge then

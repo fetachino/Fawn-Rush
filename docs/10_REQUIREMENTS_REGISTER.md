@@ -60,7 +60,7 @@ and a full release pass in Phase 10.
 | B9 | Collection and shop interfaces | 7, 8 | **Partial** | Collection shows ownership, selection, animal unlock/equip and a bounded preview. Shop renders only configured offers with verbatim disclosure; every platform id is still `0`, so no live offer or purchase is shown. Missing: owned-pass state and odds (no caches exist). |
 | B10 | Reward and unlock animations | 7 | **Partial** | Seven rarity-tiered unlock presentations (colour, shape, motion, duration) are built and UI-constructed, and the results headline animates a level-up. Mission claims are textual; audio cues are reserved names only. |
 | B11 | Consistent design system | 5 | **Partial** | Central colours, type, spacing, elevation/motion/breakpoint tokens, contrast checks, reduced-motion gating for direct camera/UI feedback and text-scale foundations exist. Full component coverage, planned primitives and Studio accessibility review remain incomplete; ambient/character motion is not comprehensively gated. |
-| B12 | Professional visual effects | 9 | **Partial** | Server-side atmosphere/bloom/colour grade; acorn spin + bob; near-miss flash, capped camera offset shake, pickup sparkle and death flash. Reduced motion suppresses transients. `VfxRules` enforces static per-tier emitter/burst caps in `EffectsController`. Audio has 34 cues and 6 tracks, buses/directors and a run lifecycle hook, but every asset id is `0`, so it is explicitly silent. Missing: pooled emitter system, speed lines, unlock radial, measured tier profiling and licensed audio. |
+| B12 | Professional visual effects | 9 | **Partial** | Server-side atmosphere/bloom/colour grade; acorn spin + bob; near-miss flash, capped camera offset shake, pickup sparkle and death flash. Reduced motion suppresses transients. `VfxRules` enforces static per-tier emitter/burst caps, shake caps and combo-driven speed-line alpha in `EffectsController`. Audio has 34 cues and 6 tracks, buses/directors and a run lifecycle hook, but every asset id is `0`, so it is explicitly silent. Missing: pooled emitter system, unlock radial, measured tier profiling and licensed audio. |
 
 **Built 6 · Partial 6 · Pending 0 · Verified 0**
 
@@ -139,7 +139,7 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 
 | ID | Requirement | Phase | Status | Evidence / acceptance to reach Verified |
 |---|---|---|---|---|
-| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 184 `TestKit.it` cases across seven suites (16/41/30/12/64/11/10) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
+| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 185 `TestKit.it` cases across seven suites (16/41/30/12/64/11/11) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
 | E2 | UI navigation testing | 10 | **Pending** | Every screen reachable and back-navigable on a 6-inch phone |
 | E3 | Mobile and desktop testing | 10 | **Pending** | Four device tiers, touch + keyboard + gamepad, portrait and landscape menus |
 | E4 | Multiplayer testing | 10 | **Pending** | 16 simulated players, no interference, no zone or profile leak |
@@ -194,7 +194,7 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 | Phase 8 | D6, D7, D9–D13 | Pending → Partial | Offer catalogue, receipt ledger/processor, `ProcessReceipt`, durable purchase marker + flush, shop cards and receipt tests; `SocialService` + 60 s global/weekly leaderboard + `BOARDS` screen; all platform ids `0` |
 | Phase 8 | D1–D5, D8 | Pending (unchanged) | Config copy only; no pass perk, revive or multiplier is granted |
 | Phase 8 | E1 | Pending (unchanged) | 174 cases across six suites (16/41/30/12/64/11) executed in Studio edit mode; no Play-mode checklist |
-| Phase 9 | B12 | Partial (unchanged) | Explicit 34-cue/6-track catalogue (all asset ids `0`), audio buses/directors, run lifecycle hooks, VFX emitter/burst budget rules and shake caps; 10 cases pass. Still no licensed audio, pooled emitters, speed lines, unlock radial or measured tier performance |
+| Phase 9 | B12 | Partial (unchanged) | Explicit 34-cue/6-track catalogue (all asset ids `0`), audio buses/directors, run lifecycle hooks, VFX emitter/burst budget rules, shake caps and combo speed lines; 11 cases pass. Still no licensed audio, pooled emitters, unlock radial or measured tier performance |
 | Phase 6 client slice | C4, C6, C9, C12 | Partial (unchanged) | `ProfileController` mirrors `ProfileSync`; lobby shows level/acorns and claims daily; world selector reads live locks; results card shows the server progression line. `tools/uicheck.server.lua` constructs the screens and asserts states; the current suite passes (see E1). No Play-mode or rendered-layout evidence |
 
 ---

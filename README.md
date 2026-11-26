@@ -20,7 +20,7 @@ A multiplayer Roblox game about small animals crossing very dangerous places.
 
 A Roblox source project with gameplay, five world profiles, partial UI foundations, and a
 server-authoritative Phase 6 progression backend, a Phase 7 inventory/customisation slice and a Phase 8
-receipt core plus global/weekly leaderboards, and an explicit audio/VFX budget slice with no invented assets. The seven TestKit suites (184 cases) have been executed in Roblox Studio edit mode and pass. **No Play-mode session has been recorded**: the lobby,
+receipt core plus global/weekly leaderboards, and an explicit audio/VFX budget slice with no invented assets. The seven TestKit suites (185 cases) have been executed in Roblox Studio edit mode and pass. **No Play-mode session has been recorded**: the lobby,
 HUD, results card, client controllers and rendered layout remain human-verification work. Phase labels
 distinguish source-built work from Studio-verified work.
 
@@ -100,7 +100,7 @@ rigs; no uploaded mesh IDs are configured.
 | World unlocks | Server-enforced from the saved profile; runs and XP-gated worlds are refused before they start. |
 | Studio persistence | When an unpublished place cannot reach DataStore, Studio uses an explicitly guarded in-memory store so Play sessions remain testable. It never applies to a live server. |
 
-The backend is covered by 64 Phase 6 tests, 11 Phase 8 leaderboard tests and 10 Phase 9 audio/VFX tests (184 total across seven suites), all executed in Studio edit mode.
+The backend is covered by 64 Phase 6 tests, 11 Phase 8 leaderboard tests and 11 Phase 9 audio/VFX tests (185 total across seven suites), all executed in Studio edit mode.
 **The client is now partly wired:** `ProfileController` mirrors `ProfileSync` and sends the legal profile
 requests; the lobby shows level, account acorns, the daily claim and an XP bar; the world selector reads the
 live unlock state; and the results card shows saved XP, level-ups and best-run state. The Phase 7 slice adds animal/cosmetic ownership, equipping, 58 cosmetics and seven unlock
@@ -184,10 +184,10 @@ run-in-roblox --place FawnRush.rbxl --script tools/runtests.server.lua
 this working tree (2026-11-25) printed:
 
 ```
-[runner] FINAL passed=184 failed=0
+[runner] FINAL passed=185 failed=0
 ```
 
-Because `TestKit` uses one shared counter, the per-suite cumulative totals are 16, 57, 87, 101, 163, 174 and 184.
+Because `TestKit` uses one shared counter, the per-suite cumulative totals are 16, 57, 87, 101, 163, 174 and 185.
 This is a real execution, but it is **edit-mode module testing**, not a Play session: client scripts and
 `Bootstrap.server.luau` do not run under `run-in-roblox`. `tools/bootcheck.server.lua` separately initialised the
 service registry and exercised the profile store (`[boot] ok=true`, all 15 remotes present, second-server
@@ -280,7 +280,7 @@ document.
 
 Honest list. These are real limitations of this slice.
 
-1. **Edit-mode tests have run; Play has not.** The seven suites (184 cases) pass under `run-in-roblox`,
+1. **Edit-mode tests have run; Play has not.** The seven suites (185 cases) pass under `run-in-roblox`,
    and a manual boot harness started the services and exercised the profile store. No human has pressed
    Play, so the lobby, HUD, results card, client controllers and rendered layout are unverified. Start
    with `docs/11` and then the Phase 5 UI checklist in `docs/12`.
@@ -344,8 +344,8 @@ but no phase has been Play-verified. `Built` in the register means reviewed sour
 it does not mean Studio-verified.
 
 **Studio integration gate.** `docs/11_PHASE2_VERIFICATION.md` is the rolling Studio gate, not a per-phase
-blocker (`docs/08` "Development posture"). Its automated portion is seven suites (184 cases, last run
-184/184); the manual checklists, device/multiplayer matrix and defect log are still outstanding. Phase 5
+blocker (`docs/08` "Development posture"). Its automated portion is seven suites (185 cases, last run
+185/185); the manual checklists, device/multiplayer matrix and defect log are still outstanding. Phase 5
 UI checks are in `docs/12`. Release still requires zero open S1/S2 defects.
 
 ---

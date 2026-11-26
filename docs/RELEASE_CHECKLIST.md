@@ -12,7 +12,7 @@ Last updated: 2026-11-25 · branch `recovery/pc-handover`.
 | Area | State | Evidence |
 |---|---|---|
 | Build | Pass | `rojo build` produces a place |
-| Automated suites | Pass | 184/184 in Studio edit mode |
+| Automated suites | Pass | 185/185 in Studio edit mode |
 | UI construction harness | Pass | `[ui] ok=true` |
 | Server boot harness | Pass | `[boot] ok=true err=nil` |
 | Play-mode gameplay | **Not run** | — |
@@ -54,7 +54,7 @@ luau-lsp analyze --sourcemap=sourcemap.json --definitions=C:/Users/abald/AppData
 ```
 
 - [ ] Build succeeds.
-- [ ] `[runner] FINAL passed=184 failed=0`.
+- [ ] `[runner] FINAL passed=185 failed=0`.
 - [ ] `[ui] ok=true` with every screen flag `true`.
 - [ ] `[boot] ok=true err=nil`; the expected 15 remotes are present.
 - [ ] `luau-lsp` reports no **new** error. Known pre-existing: `SessionController.luau(62,2)` key
@@ -62,7 +62,7 @@ luau-lsp analyze --sourcemap=sourcemap.json --definitions=C:/Users/abald/AppData
 - [ ] `selene` on changed files: 0 errors, 0 parse errors. Repo-wide cleanup is still open.
 - [ ] `git status --short` is clean and the commit is recorded.
 
-Expected suite cumulative totals: 16, 57, 87, 101, 163, 174, 184.
+Expected suite cumulative totals: 16, 57, 87, 101, 163, 174, 185.
 
 ---
 

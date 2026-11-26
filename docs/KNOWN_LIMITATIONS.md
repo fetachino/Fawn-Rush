@@ -18,7 +18,7 @@ Last updated: 2026-11-25 · post-Phase 9 · branch `recovery/pc-handover`.
 | **Studio-verified** | A human pressed Play and observed the behaviour in Studio. **None of this exists yet.** |
 | **Live-verified** | Observed on a published server with DataStore and platform services. **None of this exists yet.** |
 
-The current automated evidence is **184/184** cases across seven suites, all edit-mode
+The current automated evidence is **185/185** cases across seven suites, all edit-mode
 module tests. UI and boot harnesses construct screens/services but do not run client `LocalScript`s.
 
 ---
@@ -112,7 +112,8 @@ No placeholder id has been invented to make a feature look enabled.
   id exists.
 - **No pooled emitter system.** Pickup sparkles create and destroy Parts; the static tier budget in
   `VfxRules` is enforced, but there is no reuse pool.
-- **No speed lines or unlock radial.** Near-miss flash, vignette, death flash and sparkle exist.
+- **No unlock radial.** Combo speed lines, near-miss flash, vignette, death flash and sparkle exist;
+  speed-line intensity is source-driven by combo and suppressed by reduced motion.
 - **Tier caps are safety ceilings, not measurements.** Low/medium/high emitter counts have not been
   profiled at 30 FPS on a low-end device.
 - **Reduced motion is source-gated.** Transient VFX and some camera/UI tweens respect it; ambient motion
