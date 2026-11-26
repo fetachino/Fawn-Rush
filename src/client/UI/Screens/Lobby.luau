@@ -90,6 +90,11 @@ function LobbyScreen.create(parent: Instance, callbacks): any
 		name = "ShopButton", parent = frame, text = "SHOP", size = UDim2.new(0.20, 0, 0, 54),
 		position = UDim2.new(0.82, 0, 0.94, 0), anchor = Vector2.new(0.5, 0.5), onClick = callbacks.onShop,
 	})
+	local boards = Components.button({
+		name = "BoardsButton", parent = frame, text = "BOARDS", size = UDim2.fromOffset(104, 40),
+		textSize = Theme.type.small, position = UDim2.new(0.04, 0, 0.145, 0),
+		anchor = Vector2.new(0, 0.5), onClick = callbacks.onLeaderboard,
+	})
 	local settings = Components.button({
 		name = "SettingsButton", parent = frame, text = "⚙", size = UDim2.fromOffset(48, 48),
 		position = UDim2.new(0.95, 0, 0.07, 0), anchor = Vector2.new(1, 0.5), onClick = callbacks.onSettings,
@@ -293,6 +298,7 @@ function LobbyScreen.create(parent: Instance, callbacks): any
 	end
 	layout(Vector2.new(1280, 720))
 	_ = world
+	_ = boards
 	_ = collection
 	_ = customize
 	_ = shop

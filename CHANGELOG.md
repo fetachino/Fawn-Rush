@@ -1,3 +1,40 @@
+## Leaderboard slice — 2026-11-25
+
+Added the first Phase 8 social surface: server-owned global and weekly best-row boards with a 60 s cache.
+Rows are written only from validated run results; the client can request a scope but cannot submit a row.
+
+### Added
+
+- **Leaderboard rules and stores**: `LeaderboardConfig` fixes 60 s caching, top-100 reads, Monday 00:00 UTC
+  weekly keys and a 5 s write cooldown. `LeaderboardRules` owns week keys, row bounds and deterministic
+  ranking (rows descending, user id ascending). `LeaderboardStore` uses separate global/weekly
+  `OrderedDataStore`s (a fresh weekly store per week, so Monday actually clears), keeps a player's maximum
+  through atomic `UpdateAsync`, serves the last cache when a store read fails, and reports
+  `stale`/`persistent` to the client. Studio or an unpublished place uses an explicit memory board.
+- **`SocialService`**: writes the run's validated `rows` at run end, resolves names server-side, answers
+  `LeaderboardRequest` with at most ten rows and never exposes a write remote. A 60 s loop refreshes both
+  boards while players are present.
+- **Client**: `LeaderboardController` sends only `{requestId, scope}`; `Leaderboard` draws Global/Weekly
+  tabs, rank/name/rows, a highlighted own row, personal-best strip, empty/loading/stale/session-local
+  states and a lobby `BOARDS` entry. The screen deliberately has no Friends/Personal tab yet.
+- **Remotes**: `LeaderboardRequest` (rate 4) and `LeaderboardData`; total remotes are now 15.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **172/172 passed** (cumulative 16, 57, 87, 99, 161,
+  172). The new `Phase8Tests` suite has 11 cases covering week rotation, bounded rows, ranking ties,
+  memory bests, cache expiry, stale fallback and separate global/weekly stores.
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true ... leaderboard=true`; the screen builds,
+  formats `1,200`, shows the personal best and session-local disclosure in edit mode.
+- `run-in-roblox --script tools/bootcheck.server.lua`: `[boot] ok=true err=nil`; all 15 remotes present.
+- `selene` on the new production modules: 0 errors, 0 warnings.
+
+### Still missing
+
+- Friends/Personal tabs, nameplate colour/animal icons and a pinned rank for players outside the top 10.
+- A live `OrderedDataStore` read/write, cross-server ranking and a 16-player contention test.
+- Events, pass perks, ownership consumption, revive granting and orders (`docs/07` §7–§8).
 ## Phase 7/8 slice — 2026-11-25
 
 Completed the inventory/equip/reveal slice of Phase 7 and the receipt/offer foundation of Phase 8. This is

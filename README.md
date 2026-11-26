@@ -20,7 +20,7 @@ A multiplayer Roblox game about small animals crossing very dangerous places.
 
 A Roblox source project with gameplay, five world profiles, partial UI foundations, and a
 server-authoritative Phase 6 progression backend, a Phase 7 inventory/customisation slice and a Phase 8
-receipt core. The five TestKit suites (161 cases) have been executed in Roblox Studio edit mode and pass. **No Play-mode session has been recorded**: the lobby,
+receipt core plus global/weekly leaderboards. The six TestKit suites (172 cases) have been executed in Roblox Studio edit mode and pass. **No Play-mode session has been recorded**: the lobby,
 HUD, results card, client controllers and rendered layout remain human-verification work. Phase labels
 distinguish source-built work from Studio-verified work.
 
@@ -100,7 +100,7 @@ rigs; no uploaded mesh IDs are configured.
 | World unlocks | Server-enforced from the saved profile; runs and XP-gated worlds are refused before they start. |
 | Studio persistence | When an unpublished place cannot reach DataStore, Studio uses an explicitly guarded in-memory store so Play sessions remain testable. It never applies to a live server. |
 
-The backend is covered by 62 Phase 6 tests (161 total across five suites), all executed in Studio edit mode.
+The backend is covered by 62 Phase 6 tests and 11 Phase 8 leaderboard tests (172 total across six suites), all executed in Studio edit mode.
 **The client is now partly wired:** `ProfileController` mirrors `ProfileSync` and sends the legal profile
 requests; the lobby shows level, account acorns, the daily claim and an XP bar; the world selector reads the
 live unlock state; and the results card shows saved XP, level-ups and best-run state. The Phase 7 slice adds animal/cosmetic ownership, equipping, 58 cosmetics and seven unlock
@@ -178,17 +178,17 @@ rojo build default.project.json -o FawnRush.rbxl
 run-in-roblox --place FawnRush.rbxl --script tools/runtests.server.lua
 ```
 
-`tools/runtests.server.lua` requires the five suite modules and prints one final line. The last recorded run in
+`tools/runtests.server.lua` requires the six suite modules and prints one final line. The last recorded run in
 this working tree (2026-11-25) printed:
 
 ```
-[runner] FINAL passed=161 failed=0
+[runner] FINAL passed=172 failed=0
 ```
 
-Because `TestKit` uses one shared counter, the per-suite cumulative totals are 16, 57, 87, 99 and 161.
+Because `TestKit` uses one shared counter, the per-suite cumulative totals are 16, 57, 87, 99, 161 and 172.
 This is a real execution, but it is **edit-mode module testing**, not a Play session: client scripts and
 `Bootstrap.server.luau` do not run under `run-in-roblox`. `tools/bootcheck.server.lua` separately initialised the
-service registry and exercised the profile store (`[boot] ok=true`, all 13 remotes present, second-server
+service registry and exercised the profile store (`[boot] ok=true`, all 15 remotes present, second-server
 load refused as `session_locked`, owner save succeeded). `tools/uicheck.server.lua` constructs the lobby and
 world selector in edit mode and asserts their profile text, daily states and lock states; it cannot click,
 render a frame or run `LocalPlayer`, so Play-mode boot, UI and rendered behaviour remain unverified.
@@ -278,37 +278,40 @@ document.
 
 Honest list. These are real limitations of this slice.
 
-1. **Edit-mode tests have run; Play has not.** The five suites (161 cases) pass under `run-in-roblox`,
+1. **Edit-mode tests have run; Play has not.** The six suites (172 cases) pass under `run-in-roblox`,
    and a manual boot harness started the services and exercised the profile store. No human has pressed
    Play, so the lobby, HUD, results card, client controllers and rendered layout are unverified. Start
    with `docs/11` and then the Phase 5 UI checklist in `docs/12`.
-2. **Persistence is server-built; only part of it is visible.** Profiles, XP, saved acorns, missions,
+2. **Leaderboard scope is limited.** Global and weekly top-10 boards read through a 60 s cache; Friends and
+   Personal tabs, animal icons/nameplates and a pinned rank for players outside the top 10 are not built.
+   Friends would need a platform friends API and a privacy decision.
+3. **Persistence is server-built; only part of it is visible.** Profiles, XP, saved acorns, missions,
    achievements and daily rewards are implemented and tested. The lobby consumes `ProfileSync` to show
    level, acorns and the daily claim, the world selector reads live unlock state, and the results card shows
    XP and level-ups, and the lobby has an XP bar. The level-up animation, daily calendar, mission panel and
    achievement panel are still missing, so most progression is not yet claimable or visible in Play. In an unpublished Studio
    place, DataStore is unavailable and the server deliberately falls back to in-memory profiles for that
    Play session only; live servers fail closed instead.
-3. **Presence is built and its rule is tested, but it is unseen.** The server builds one stationary
+4. **Presence is built and its rule is tested, but it is unseen.** The server builds one stationary
    animal per player and every client filters it through `PresenceRules` (own model hidden, in-run
    hidden). Whether it reads correctly on screen remains a Studio check (`docs/12` S3).
-4. **The fairness proof is a sample, not a theorem.** The validator proves a survivable path exists for
+5. **The fairness proof is a sample, not a theorem.** The validator proves a survivable path exists for
    the traffic phase at the chunk's entry time. It does not prove survivability for *every* possible
    entry phase. The retry ladder and the guaranteed template cover the remainder; a full phase-space
    proof is Phase 10 work.
-5. **Traffic is rendered by the client.** A modified client can hide vehicles from its own screen but
+6. **Traffic is rendered by the client.** A modified client can hide vehicles from its own screen but
    cannot avoid them: the server judges collision from the same lane data.
-6. **Roblox's default camera scripts may log warnings** because there is no `Humanoid` character
+7. **Roblox's default camera scripts may log warnings** because there is no `Humanoid` character
    (`CharacterAutoLoads = false`). Our camera is scriptable and unaffected; the warnings are noise.
-7. **Score is untuned.** `rows × 10 + acorn value` is the Phase 1 formula; the weights need a playtest
+8. **Score is untuned.** `rows × 10 + acorn value` is the Phase 1 formula; the weights need a playtest
    pass in Phase 3.
-8. **All art is procedural.** Deer and vehicles are built from parts and labelled temporary in
+9. **All art is procedural.** Deer and vehicles are built from parts and labelled temporary in
    `docs/06_ASSET_PRODUCTION_PLAN.md` §9. Blender meshes are Phase 4.
-9. **No streaming.** `StreamingEnabled` remains off: run zones are client-built, and the Phase 4 worlds
+10. **No streaming.** `StreamingEnabled` remains off: run zones are client-built, and the Phase 4 worlds
    have not been measured with streaming enabled. Reconsider only after a Studio integration check.
-10. **No audio and no pause service.** Audio is Phase 9; pausing, mission UI and profile-backed settings
+11. **No audio and no pause service.** Audio is Phase 9; pausing, mission UI and profile-backed settings
     remain disconnected. Jump, near misses and combos exist; they are silent.
-11. **Five worlds, one look each — unseen.** Each has its own palette, lighting rig, scenery kit and
+12. **Five worlds, one look each — unseen.** Each has its own palette, lighting rig, scenery kit and
     ambient effect, but no one has watched them. Distinctness is a Studio question (`docs/12` S10).
 12. **Blender assets are definitions plus exporters, not files.** No `.blend` or `.fbx` exports were
     generated; Blender and Python were unavailable. Asset IDs remain empty. Run the documented exporters
@@ -336,8 +339,8 @@ but no phase has been Play-verified. `Built` in the register means reviewed sour
 it does not mean Studio-verified.
 
 **Studio integration gate.** `docs/11_PHASE2_VERIFICATION.md` is the rolling Studio gate, not a per-phase
-blocker (`docs/08` "Development posture"). Its automated portion is five suites (161 cases, last run
-161/161); the manual checklists, device/multiplayer matrix and defect log are still outstanding. Phase 5
+blocker (`docs/08` "Development posture"). Its automated portion is six suites (172 cases, last run
+172/172); the manual checklists, device/multiplayer matrix and defect log are still outstanding. Phase 5
 UI checks are in `docs/12`. Release still requires zero open S1/S2 defects.
 
 ---

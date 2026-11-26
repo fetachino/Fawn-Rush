@@ -27,8 +27,10 @@ local HUD = require(script.Parent.Parent.UI.Screens.HUD)
 local ResultsScreen = require(script.Parent.Parent.UI.Screens.Results)
 local ProgressScreen = require(script.Parent.Parent.UI.Screens.Progress)
 local UnlockRevealScreen = require(script.Parent.Parent.UI.Screens.UnlockReveal)
+local LeaderboardScreen = require(script.Parent.Parent.UI.Screens.Leaderboard)
 
 local SessionController = require(script.Parent.SessionController)
+local LeaderboardController = require(script.Parent.LeaderboardController)
 local ProfileController = require(script.Parent.ProfileController)
 local InputController = require(script.Parent.InputController)
 
@@ -48,6 +50,7 @@ local hud = nil
 local results = nil
 local progressScreen = nil
 local unlockReveal = nil
+local leaderboard = nil
 local pendingAnimalReveal = nil
 local pendingCosmeticReveal = nil
 local busyToken = 0
@@ -86,6 +89,7 @@ local function cleanup()
 		connection:Disconnect()
 	end
 	table.clear(sessionConnections)
+	LeaderboardController.stop()
 
 	local frames = {}
 	for frame in pairs(transitionTweens) do
@@ -300,6 +304,7 @@ local function updateScale()
 	if results then results.layout(viewport, insets) end
 	if progressScreen then progressScreen.layout(viewport, insets) end
 	if unlockReveal then unlockReveal.layout(viewport, insets) end
+	if leaderboard then leaderboard.layout(viewport, insets) end
 end
 
 local function applyWorldChip()
@@ -326,6 +331,9 @@ local function applyProfile(snapshot, status, reason)
 	end
 	if customize then
 		customize.setProfile(snapshot)
+	end
+	if leaderboard then
+		leaderboard.setProfile(snapshot)
 	end
 	if type(snapshot) == "table" and type(snapshot.animals) == "table" and type(snapshot.animals.selected) == "string" then
 		SessionController.selectedAnimal = snapshot.animals.selected
@@ -424,6 +432,21 @@ local function goHome()
 	lobby.setStatus(nil)
 	changeScreen(lobby)
 	applyWorldChip()
+end
+
+local function requestLeaderboard(scope: string)
+	leaderboard.setLoading(true)
+	LeaderboardController.request(scope, function(entries, meta)
+		if not leaderboard.visible() or leaderboard.selectedScope() ~= scope then return end
+		leaderboard.setEntries(entries, meta)
+	end)
+end
+
+local function openLeaderboard()
+	leaderboard.setProfile(ProfileController.get())
+	leaderboard.setScope("global")
+	changeScreen(leaderboard)
+	requestLeaderboard("global")
 end
 
 local function startRun(worldId: string?)
@@ -527,6 +550,7 @@ function UIController.init()
 			changeScreen(customize)
 		end,
 		onShop = function() changeScreen(shop) end,
+		onLeaderboard = openLeaderboard,
 		onSettings = function() settings.setSettings(settingsState); changeScreen(settings) end,
 		onProgress = function()
 			if not ProfileController.isReady() then
@@ -622,6 +646,10 @@ function UIController.init()
 		onJump = function() InputController.queueJump() end,
 	})
 	unlockReveal = UnlockRevealScreen.create(safeFrame, {})
+	leaderboard = LeaderboardScreen.create(safeFrame, {
+		onBack = goHome,
+		onScope = requestLeaderboard,
+	})
 
 	results = ResultsScreen.create(safeFrame, {
 		onRetry = function()
@@ -633,7 +661,7 @@ function UIController.init()
 		end,
 	})
 
-	screens = { lobby, runSelect, progressScreen, collection, customize, shop, settings, hud, results }
+	screens = { lobby, runSelect, progressScreen, collection, customize, shop, settings, hud, results, leaderboard }
 	for _, screen in ipairs(screens) do
 		local frame = screen.instance
 		if frame then

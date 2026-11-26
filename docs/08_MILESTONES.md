@@ -22,8 +22,8 @@ Effort is for a single developer; the real schedule assumes two in parallel from
 **Current position.** Phase 1 is complete; Phases 2, 3 and 4 are source-built but not Play-verified
 (Phase 4 still lacks its required binary mesh exports); Phase 5 is **Partial**; Phase 6's server is
 **Built and source-tested**; its client now mirrors the profile, shows level/acorns, claims the daily
-reward and reads live world locks, so Phase 6 is **Partial** rather than invisible. The five automated
-suites (161 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
+reward and reads live world locks, so Phase 6 is **Partial** rather than invisible. The six automated
+suites (172 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
 
 ---
 
@@ -304,7 +304,7 @@ blocker.
 carry ownership and selection; the Customize screen has slot tabs, a six-card grid, two-tap purchase,
 free equipping, unequip and long-ear fit warnings. `UnlockReveal` has seven rarity presentations distinct
 in colour, shape, motion and duration, with sound cue names reserved for Phase 9. The Collection screen
-shows ownership and selection. 62 Phase 6 cases (161 total) pass. **Not built or proven:** cosmetic meshes
+shows ownership and selection. 62 Phase 6 cases and 11 Phase 8 cases (172 total) pass. **Not built or proven:** cosmetic meshes
 and nameplates, a real 3D fitting preview, audio playback, a measured 30 FPS collection scroll, and any
 Play-mode demonstration. `ViewportPreview` still enforces the 4-instance cap for animals only.
 
@@ -329,22 +329,27 @@ Collection scroll holds 30 FPS on the low-tier device.
 **Objective.** Purchases that work, cannot be duplicated, and are honest. Leaderboards that reflect the
 server's truth.
 
-**Status: Partial — receipt core and offer UI; every platform id is `0`.** `MonetizationConfig` defines five
+**Status: Partial — receipt core, offer UI and leaderboard read path; every platform id is `0`.** `MonetizationConfig` defines five
 passes and five products with server-owned grant tables and disclosure copy. `ReceiptLedger` +
 `ReceiptProcessor` prove exactly-once replay (same `PurchaseId` × 20), release a claim on grant failure,
 refuse concurrent claims and reclaim stale claims after 300 s. A receipt writes its acorns and a
 `profile.purchases.processed` marker in one mutation and flushes the profile before acknowledgement;
 `MarketplaceService.ProcessReceipt` is assigned at boot and unknown/unconfigured products are refused. The shop has three tabs and renders only configured offers with verbatim disclosure.
-**Not built or proven:** no pass perk (VIP, loadouts, bundles, trails, Double Acorns), no revive grant, no
-live ownership consumption, no leaderboards/social/events, no live receipt on a published place and no
-purchase test. All ids remain `0`, so the shop is intentionally empty.
+`SocialService` records a validated run row, resolves names server-side and serves global/weekly top-10
+boards through `LeaderboardStore` with separate `OrderedDataStore`s (one weekly store per week), atomic
+maximum writes, a 60 s cache and stale-cache fallback; the lobby has a `BOARDS` screen with honest session-local/empty states.
+**Not built or proven:** Friends/Personal boards, events, nameplate/animal icons and a pinned rank outside
+the top 10; no pass perk (VIP, loadouts, bundles, trails, Double Acorns), no revive grant, no live ownership
+consumption, no live receipt on a published place and no purchase test. No cross-server DataStore read,
+write or contention run has been executed. All ids remain `0`, so the shop is intentionally empty.
 
 **Dependencies.** Phase 6. **Blocked on** platform IDs `[STUDIO]`.
 
-**Files.** `server/Services/{MonetizationService,ShopService,SocialService,LeaderboardStore,BadgeAwardService}.luau`,
-`server/Data/{ReceiptLedger,ReceiptProcessor}.luau`, `shared/Config/MonetizationConfig.luau`,
-`client/UI/Screens/Shop.luau`. **Still planned:** `ShopService`, `SocialService`, `LeaderboardStore`,
-`BadgeAwardService`, `BadgeConfig`, `GamepassShop`, `Leaderboard`, `EventMenu`.
+**Files.** `server/Services/{MonetizationService,SocialService}.luau`,
+`server/Data/{ReceiptLedger,ReceiptProcessor,LeaderboardStore}.luau`,
+`shared/Config/{MonetizationConfig,LeaderboardConfig}.luau`, `shared/Progression/LeaderboardRules.luau`,
+`client/UI/Screens/{Shop,Leaderboard}.luau`. **Still planned:** `ShopService`,
+`BadgeAwardService`, `BadgeConfig`, `GamepassShop`, `EventMenu`, Friends/Personal boards.
 
 **Exit criteria.** Receipt replay grants exactly once (tested by replaying the same `PurchaseId` 20
 times). Ownership restored on rejoin. Unconfigured ids hide their UI. Leaderboards update from

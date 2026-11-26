@@ -94,7 +94,7 @@ placeholder text. Both are checked at the Phase 5 exit.
 | C5 | Daily and weekly missions | 6 | **Partial** | 3 daily / 5 weekly missions, UTC period rotation, archived unclaimed rewards, server-only progress from validated run events and exactly-once claims are implemented and tested. Missing: mission screen, claim button and any client notification. |
 | C6 | Daily rewards | 6 | **Partial** | Seven-slot claim schedule, one claim per UTC day, no streak reset on a missed day, and the slot-7 schema bug fixed; service-level test paid days 1 and 7 (25 and 150 acorns). The lobby has a one-tap claim with claimed/disabled states; missing: calendar/schedule UI and Play verification. |
 | C7 | Achievements | 6 | **Partial** | 34 definitions across six metrics, evaluation on profile load and run end, exactly-once claims and tests. Platform badge IDs remain `0`, so badge awards stay disabled; no achievements UI. |
-| C8 | Best-distance tracking | 6 | **Partial** | Best distance and per-world records are persisted in the profile; `RunState.bestRows` merges session and saved best, and the results card shows `NEW PERSONAL BEST`. Missing: a numeric best display for non-record runs, per-world best UI and leaderboards. |
+| C8 | Best-distance tracking | 6 | **Partial** | Best distance and per-world records are persisted in the profile; `RunState.bestRows` merges session and saved best, and the results card shows `NEW PERSONAL BEST`. Global/weekly top-10 leaderboards read through a 60 s cache (a fresh weekly store per week) and the `BOARDS` screen shows the personal-best strip. Missing: numeric best on non-record results, per-world boards, Friends/Personal tabs and a pinned rank outside the top 10. |
 | C9 | Unlockable worlds | 4, 6 | **Partial** | Five worlds and the unlock rule are built; the server enforces `WORLD_UNLOCK_ENFORCED` against the saved profile and refuses locked-world runs. The client selector now reads live unlock state from `ProfileSync` and disables locked worlds. Missing: an explicit unlock reveal and Play verification. |
 | C10 | Collection completion rewards | 7 | **Pending** | Rewards at set thresholds (per rarity tier, per world) |
 | C11 | Seasonal events | 8 | **Pending** | Event framework, limited cosmetics that return annually, world spotlight modifier |
@@ -139,7 +139,7 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 
 | ID | Requirement | Phase | Status | Evidence / acceptance to reach Verified |
 |---|---|---|---|---|
-| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 161 `TestKit.it` cases across five suites (16/41/30/12/62) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
+| E1 | Full gameplay testing | 2 (start), 10 (close) | **Pending** | 172 `TestKit.it` cases across six suites (16/41/30/12/62/11) have been executed in Studio edit mode and pass, but no Play-mode gameplay or 15-step gate checklist has been run. Gate: `docs/11` |
 | E2 | UI navigation testing | 10 | **Pending** | Every screen reachable and back-navigable on a 6-inch phone |
 | E3 | Mobile and desktop testing | 10 | **Pending** | Four device tiers, touch + keyboard + gamepad, portrait and landscape menus |
 | E4 | Multiplayer testing | 10 | **Pending** | 16 simulated players, no interference, no zone or profile leak |
@@ -191,9 +191,9 @@ leaderboard placement. Golden Acorns are never sold. No paid randomness.
 | Phase 7 | C2 | Pending → Partial | Seven distinct colour/shape/motion/duration tiers; no tier-shaped collection borders yet |
 | Phase 7 | C3 | Pending → Partial | 58 cosmetics / 10 slots, purchase/equip/unequip and fit warnings; no loadouts or meshes |
 | Phase 7 | B9 | Partial (unchanged) | Collection now shows ownership/selection; shop still hides every unconfigured offer |
-| Phase 8 | D6, D7, D9–D13 | Pending → Partial | Offer catalogue, receipt ledger/processor, `ProcessReceipt`, durable purchase marker + flush, shop cards and receipt tests; all platform ids `0` |
+| Phase 8 | D6, D7, D9–D13 | Pending → Partial | Offer catalogue, receipt ledger/processor, `ProcessReceipt`, durable purchase marker + flush, shop cards and receipt tests; `SocialService` + 60 s global/weekly leaderboard + `BOARDS` screen; all platform ids `0` |
 | Phase 8 | D1–D5, D8 | Pending (unchanged) | Config copy only; no pass perk, revive or multiplier is granted |
-| Phase 8 | E1 | Pending (unchanged) | 161 cases across five suites (16/41/30/12/62) executed in Studio edit mode; no Play-mode checklist |
+| Phase 8 | E1 | Pending (unchanged) | 172 cases across six suites (16/41/30/12/62/11) executed in Studio edit mode; no Play-mode checklist |
 | Phase 6 client slice | C4, C6, C9, C12 | Partial (unchanged) | `ProfileController` mirrors `ProfileSync`; lobby shows level/acorns and claims daily; world selector reads live locks; results card shows the server progression line. `tools/uicheck.server.lua` constructs the screens and asserts states; the current suite passes (see E1). No Play-mode or rendered-layout evidence |
 
 ---

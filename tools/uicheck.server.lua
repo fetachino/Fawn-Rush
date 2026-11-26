@@ -11,6 +11,7 @@ local CollectionScreen = require(client.UI.Screens.Collection)
 local CustomizeScreen = require(client.UI.Screens.Customize)
 local UnlockRevealScreen = require(client.UI.Screens.UnlockReveal)
 local ShopScreen = require(client.UI.Screens.Shop)
+local LeaderboardScreen = require(client.UI.Screens.Leaderboard)
 local MonetizationConfig = require(game:GetService("ReplicatedStorage").Shared.Config.MonetizationConfig)
 
 local function host()
@@ -225,4 +226,25 @@ assert(text(resultsHost, "ProgressLine") == "NEW BEST  ·  LEVEL 3  ·  +120 XP"
 results.hide()
 resultsHost:Destroy()
 
-print("[ui] ok=true lobby=true worlds=true shop=true collection=true customize=true reveal=true progress=true results=true")
+local leaderboardHost = host()
+local board = LeaderboardScreen.create(leaderboardHost, { onBack = function() end, onScope = function() end })
+board.setProfile({ stats = { bestDistance = 4321 } })
+board.setEntries({
+	{ rank = 1, name = "Ash", rows = 1200, isSelf = false },
+	{ rank = 2, name = "Birch", rows = 640, isSelf = true },
+}, { persistent = true, stale = false })
+board.show()
+assert(text(leaderboardHost, "PersonalText") == "YOUR BEST   4,321 rows", "personal best rows")
+local firstRow = leaderboardHost:FindFirstChild("Rank_1", true)
+assert(firstRow, "first board row")
+assert(text(firstRow, "Rows") == "1,200", "thousands separators on board rows")
+board.setEntries({}, { persistent = false })
+assert(leaderboardHost:FindFirstChild("Empty", true).Visible, "empty board state")
+assert(text(leaderboardHost, "BoardNote"):find("Session board", 1, true), "session-local disclosure")
+board.setScope("weekly")
+assert(text(leaderboardHost, "Subtitle"):find("this week", 1, true), "weekly subtitle")
+board.layout(Vector2.new(390, 844))
+board.hide()
+leaderboardHost:Destroy()
+
+print("[ui] ok=true lobby=true worlds=true shop=true collection=true customize=true reveal=true progress=true results=true leaderboard=true")
