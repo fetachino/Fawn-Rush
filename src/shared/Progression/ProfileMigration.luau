@@ -7,6 +7,9 @@ local ProfileSchema = require(Shared.Progression.ProfileSchema)
 local XpProgression = require(Shared.Progression.XpProgression)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local AnimalConfig = require(Shared.Config.AnimalConfig)
+local DailyRewardConfig = require(Shared.Config.DailyRewardConfig)
+local CosmeticConfig = require(Shared.Config.CosmeticConfig)
+local SettingsRules = require(Shared.Progression.SettingsRules)
 
 local ProfileMigration = {}
 
@@ -83,10 +86,42 @@ local function migrateV1(old, userId: number, now: number)
 			cycles = tonumber(old.login.cycles) or 0,
 			totalClaims = tonumber(old.login.totalClaims) or 0,
 		} or profile.dailyReward
-	profile.cosmetics = type(old.cosmetics) == "table" and ProfileSchema.clone(old.cosmetics) or profile.cosmetics
+	local daily = profile.dailyReward
+	daily.lastClaimDay = math.clamp(math.floor(tonumber(daily.lastClaimDay) or -1), -1, 1000000)
+	daily.streak = math.clamp(math.floor(tonumber(daily.streak) or 0), 0, #DailyRewardConfig.REWARDS)
+	daily.cycles = math.clamp(math.floor(tonumber(daily.cycles) or 0), 0, 2147483647)
+	daily.totalClaims = math.clamp(math.floor(tonumber(daily.totalClaims) or 0), 0, 2147483647)
+
+	local oldCosmetics = type(old.cosmetics) == "table" and old.cosmetics or {}
+	local ownedCosmetics = {}
+	for id, flag in pairs(type(oldCosmetics.owned) == "table" and oldCosmetics.owned or {}) do
+		if flag == true and CosmeticConfig.get(id) then ownedCosmetics[id] = true end
+	end
+	local selectedCosmetics = {}
+	for slot, id in pairs(type(oldCosmetics.selected) == "table" and oldCosmetics.selected or {}) do
+		local item = type(id) == "string" and CosmeticConfig.get(id) or nil
+		if CosmeticConfig.SLOT_IDS[slot] and item and item.slot == slot and ownedCosmetics[id] then
+			selectedCosmetics[slot] = id
+		end
+	end
+	profile.cosmetics = { owned = ownedCosmetics, selected = selectedCosmetics }
 	profile.achievements = type(old.achievements) == "table" and ProfileSchema.clone(old.achievements) or {}
 	profile.schemaVersion = ProfileSchema.CURRENT_VERSION
 	return profile
+end
+
+local function migrateV3(old)
+	local profile = ProfileSchema.clone(old)
+	profile.settings = SettingsRules.normalize(profile.settings)
+	profile.schemaVersion = ProfileSchema.CURRENT_VERSION
+	return profile
+end
+
+local function migrateV2(old)
+	local profile = ProfileSchema.clone(old)
+	profile.purchases = { processed = {} }
+	profile.schemaVersion = 3
+	return migrateV3(profile)
 end
 
 function ProfileMigration.migrate(old, userId: number, now: number)
@@ -100,6 +135,18 @@ function ProfileMigration.migrate(old, userId: number, now: number)
 	end
 	if version == 1 then
 		local profile = migrateV1(old, userId, now)
+		local errors = ProfileSchema.validate(profile, userId)
+		if #errors > 0 then return nil, "migration_invalid:" .. table.concat(errors, "; ") end
+		return profile, nil, true
+	end
+	if version == 2 then
+		local profile = migrateV2(old)
+		local errors = ProfileSchema.validate(profile, userId)
+		if #errors > 0 then return nil, "migration_invalid:" .. table.concat(errors, "; ") end
+		return profile, nil, true
+	end
+	if version == 3 then
+		local profile = migrateV3(old)
 		local errors = ProfileSchema.validate(profile, userId)
 		if #errors > 0 then return nil, "migration_invalid:" .. table.concat(errors, "; ") end
 		return profile, nil, true

@@ -19,9 +19,12 @@ Effort is for a single developer; the real schedule assumes two in parallel from
 | 9 | Audio, VFX, polish | 14 | 114 |
 | 10 | Testing, optimisation, release | 16 | 130 |
 
-**Current position.** Phase 1 is complete; Phases 2, 3 and 4 are source-built but not Studio-verified
-(Phase 4 still lacks its required binary mesh exports); Phase 5 is **Partial**. No phase has been
-Studio-verified. Development continues without per-phase Studio runs; see "Development posture" below.
+**Current position.** Phase 1 is complete; Phases 2, 3 and 4 are source-built but not Play-verified
+(Phase 4 still lacks its required binary mesh exports); Phase 5 is **Partial**; Phase 6's server is
+**Built and source-tested**; its client now mirrors the profile, shows level/acorns, claims the daily
+reward and reads live world locks, so Phase 6 is **Partial** rather than invisible. Phase 9 now has an
+explicit audio catalogue and static VFX budgets but no licensed sound. The seven automated suites
+(185 cases) have run and pass in Studio edit mode; no Play session or phase gate has been signed.
 
 ---
 
@@ -160,7 +163,7 @@ car, see a results screen, and retry. No UI polish, no data persistence beyond a
 
 **Closes prompt requirements:** B1. **Status:** Built and code-reviewed; not Studio-verified. Adds 13
 species, a 13-state animation system, six new hazard families, near misses and combos, jumps, and lobby
-presence. The Phase 3 suite is written but unexecuted.
+presence. The Phase 3 suite is executed in the current test harness; its 41 cases pass, but visual and gameplay behaviour remain Play-verification work.
 
 **Objective.** The deer feels alive; the twelve other animals exist and are playable; the full hazard
 roster is implemented and validated.
@@ -226,14 +229,16 @@ unbuilt screens exist. The register records the remaining subsets and blockers.
 **Implemented foundations.** Central UI tokens and pure HUD geometry helpers; responsive safe-frame
 scaling and viewport/text-scale reflow APIs wired for every currently implemented screen; top-band portrait rotate
 guidance with geometry assertions; button/touch feedback, reduced-motion gates for direct camera/UI effects
-and session-local text scaling; lobby and collection previews with a four-lease cap; gamepad initial
-selection; visible run-start outcomes; and a Studio-boot Phase 5 suite. Source is wired but unexecuted.
+and profile-backed reduced-motion/text-size settings; lobby and collection previews with a four-lease cap; gamepad initial
+selection; visible run-start outcomes; and a Phase 5 suite that now runs in the executed suite harness.
 
-**Not met.** Many planned screens and component types are absent; collection ownership/equip, real shop
-offers/odds/purchases, pause, missions, rewards and profile-backed settings are disconnected. Rendered
-screen layouts, cutouts, camera sightlines and accessibility still need Studio/device review; touch FOV stays
-at 70 to avoid risking lateral hazard visibility before calibration. Blender exports remain outstanding
-from Phase 4. Phase 6 and Phase 8 work has not started.
+**Not met.** Many planned screens and component types are absent; pause is disconnected. Mission,
+achievement and daily reward UI exist on the Tasks screen, and reduced motion/text size now persist
+through the profile; audio and graphics settings do not. The shop renders configured-only offers with disclosure, but
+every platform id is `0`, so it has no live offer. Rendered screen layouts, cutouts, camera sightlines and
+accessibility still need Studio/device review; touch FOV stays at 70 to avoid risking lateral hazard
+visibility before calibration. Blender exports remain outstanding from Phase 4. Phase 6 server data now
+drives the lobby and results; Phase 8 has a tested receipt core but no configured product.
 
 **Exit criteria.** Every button in `05` §4.1 has all seven states implemented and demonstrated. The
 protected-band layout test passes at six aspect ratios. Every screen reachable and back-navigable on a
@@ -248,12 +253,22 @@ protected-band layout test passes at six aspect ratios. Every screen reachable a
 
 **Objective.** Real saving, real economy, real progression. Nothing in this phase may be faked.
 
+**Status: Partial — server Built and source-tested; client partly wired.** The profile store, schema and
+migration, XP/levels, currency gateway, daily rewards, missions, achievements, world-unlock enforcement,
+profile-backed accessibility settings and autosave/final-save lifecycle exist and pass 64 dedicated tests.
+The client mirrors `ProfileSync`, shows level and saved acorns in the lobby, claims the daily reward,
+disables locked worlds, shows XP/level-ups with a headline animation on the results card, exposes
+missions/achievements/daily on the Tasks screen, and persists reduced motion/text size. The seven-day
+daily schedule is a row list, not the planned calendar. No exit criterion has been demonstrated in Play.
+
 **Dependencies.** Phase 5 (UI to display it), Phase 2 (server lifecycle).
 
-**Files.** `server/Data/{ProfileStore,SchemaMigration}.luau`,
-`server/Services/{PlayerDataService,CurrencyService,ProgressService,MissionService,AchievementService,LoginRewardService,SettingsService}.luau`,
-`shared/Config/{EconomyConfig,MissionConfig,AchievementConfig}.luau`,
-`shared/Util/{ProfileUtil,TimeUtil}.luau`.
+**Files.** `server/Data/ProfileStore.luau`;
+`server/Services/{PlayerDataService,CurrencyService,ProgressionService,MissionService,AchievementService,LoginRewardService,AnimalService}.luau`;
+`shared/Progression/{ProfileSchema,ProfileMigration,XpProgression,CurrencyRules,MissionRules,AchievementRules,DailyRewardRules,ProfileRequestRules}.luau`;
+`shared/Config/{ProgressionConfig,MissionConfig,AchievementConfig,DailyRewardConfig,AnimalConfig}.luau`;
+`shared/Util/TimeUtil.luau`; `shared/Progression/{ProfileViewRules,ResultsViewRules}.luau`;
+`client/Controllers/ProfileController.luau`; `server/Tests/Phase6Tests.luau`; `tools/uicheck.server.lua`.
 
 **Exit criteria.**
 1. Load → play → leave → rejoin retains currency, XP, level, records, missions, settings.
@@ -265,9 +280,18 @@ protected-band layout test passes at six aspect ratios. Every screen reachable a
 6. Mission progress only increments from server events (a remote fuzzer that tries to report progress
    is ignored).
 
-**Note on honesty.** DataStore reliability can only be *proven* on a published server. Phase 6 exit
-criteria are met in Studio against the real DataStore APIs; the `[LIVE]` verification pass happens in
-Phase 10 and is a release blocker.
+**What has actually been demonstrated.** Source tests cover schema/migration, XP caps, currency arithmetic,
+the seven-slot daily cycle, mission rotation and exactly-once claims, achievement metrics, session-lease
+transforms and the request envelope. A boot harness exercised load/save/release and refusal of a second
+session. A UI harness constructs the lobby, world selector and results card in edit mode and asserts profile text,
+daily states, lock states and the progression line, but cannot click or render. Criterion 2's live-error injection, criterion 4's
+16-player load and criterion 5's 500-run soak have **not** been run.
+
+**Note on honesty.** DataStore reliability can only be *proven* on a published server. In an unpublished
+Studio place the adapter deliberately uses in-memory profiles for that session (clearly logged), which is
+convenient for Play testing but is **not** persistence and must not be mistaken for criterion 1. Publish a
+test place or enable Studio API access before claiming persistence; the `[LIVE]` pass remains a release
+blocker.
 
 ---
 
@@ -276,6 +300,15 @@ Phase 10 and is a release blocker.
 **Closes prompt requirements:** C1, C2, C3, C10, B8, B9 (collection), B10.
 
 **Objective.** The cast is collectable, ownable, equippable, and previewable without hurting framerate.
+
+**Status: Partial — inventory, equipping, reveal structure.** `CosmeticConfig` defines 58 cosmetics across
+10 slots. `InventoryService` buys and equips through the profile gateway; schema, migration and snapshots
+carry ownership and selection; the Customize screen has slot tabs, a six-card grid, two-tap purchase,
+free equipping, unequip and long-ear fit warnings. `UnlockReveal` has seven rarity presentations distinct
+in colour, shape, motion and duration, with sound cue names reserved for Phase 9. The Collection screen
+shows ownership and selection. 64 Phase 6, 11 Phase 8 and 11 Phase 9 cases (185 total) pass. **Not built or proven:** cosmetic meshes
+and nameplates, a real 3D fitting preview, audio playback, a measured 30 FPS collection scroll, and any
+Play-mode demonstration. `ViewportPreview` still enforces the 4-instance cap for animals only.
 
 **Dependencies.** Phase 6 (ownership), Phase 3 (models), Phase 5 (UI).
 
@@ -298,11 +331,27 @@ Collection scroll holds 30 FPS on the low-tier device.
 **Objective.** Purchases that work, cannot be duplicated, and are honest. Leaderboards that reflect the
 server's truth.
 
+**Status: Partial — receipt core, offer UI and leaderboard read path; every platform id is `0`.** `MonetizationConfig` defines five
+passes and five products with server-owned grant tables and disclosure copy. `ReceiptLedger` +
+`ReceiptProcessor` prove exactly-once replay (same `PurchaseId` × 20), release a claim on grant failure,
+refuse concurrent claims and reclaim stale claims after 300 s. A receipt writes its acorns and a
+`profile.purchases.processed` marker in one mutation and flushes the profile before acknowledgement;
+`MarketplaceService.ProcessReceipt` is assigned at boot and unknown/unconfigured products are refused. The shop has three tabs and renders only configured offers with verbatim disclosure.
+`SocialService` records a validated run row, resolves names server-side and serves global/weekly top-10
+boards through `LeaderboardStore` with separate `OrderedDataStore`s (one weekly store per week), atomic
+maximum writes, a 60 s cache and stale-cache fallback; the lobby has a `BOARDS` screen with honest session-local/empty states.
+**Not built or proven:** Friends/Personal boards, events, nameplate/animal icons and a pinned rank outside
+the top 10; no pass perk (VIP, loadouts, bundles, trails, Double Acorns), no revive grant, no live ownership
+consumption, no live receipt on a published place and no purchase test. No cross-server DataStore read,
+write or contention run has been executed. All ids remain `0`, so the shop is intentionally empty.
+
 **Dependencies.** Phase 6. **Blocked on** platform IDs `[STUDIO]`.
 
-**Files.** `server/Services/{MonetizationService,ShopService,SocialService,LeaderboardStore,BadgeAwardService}.luau`,
-`server/Data/ReceiptLedger.luau`, `shared/Config/{MonetizationConfig,BadgeConfig}.luau`,
-`client/UI/Screens/{Shop,GamepassShop,Leaderboard,EventMenu}.luau`.
+**Files.** `server/Services/{MonetizationService,SocialService}.luau`,
+`server/Data/{ReceiptLedger,ReceiptProcessor,LeaderboardStore}.luau`,
+`shared/Config/{MonetizationConfig,LeaderboardConfig}.luau`, `shared/Progression/LeaderboardRules.luau`,
+`client/UI/Screens/{Shop,Leaderboard}.luau`. **Still planned:** `ShopService`,
+`BadgeAwardService`, `BadgeConfig`, `GamepassShop`, `EventMenu`, Friends/Personal boards.
 
 **Exit criteria.** Receipt replay grants exactly once (tested by replaying the same `PurchaseId` 20
 times). Ownership restored on rejoin. Unconfigured ids hide their UI. Leaderboards update from
@@ -317,9 +366,17 @@ and product has disclosure copy rendered verbatim from config.
 
 **Objective.** The game sounds and feels finished without breaking the performance budget.
 
+**Status: Partial — catalogue, buses and budget architecture; no licensed audio.** `AudioConfig` lists
+exactly 34 cues and 6 tracks, every one with `assetId = 0`; `AudioRules` validates the catalogue and
+mixing math, and the directors refuse a missing id before creating a Sound. `VfxRules` enforces static
+per-tier emitter/burst caps, shake and combo speed lines in `EffectsController`. Eleven Phase 9 cases
+pass. Missing: any actual audio file or id, pooled emitters, the unlock radial, measured tier performance
+and rendered Play verification.
+
 **Dependencies.** Phase 7/8.
 
-**Files.** `shared/Config/AudioConfig.luau`, `client/Controllers/{AudioController,EffectsController}.luau`,
+**Files.** `shared/Config/{AudioConfig,VfxConfig}.luau`, `shared/Progression/{AudioRules,VfxRules}.luau`,
+`client/Controllers/{AudioController,EffectsController}.luau`,
 `client/Audio/{MusicDirector,SfxDirector,AudioBuses}.luau`, `client/Effects/{ParticlePresets,Pools,ScreenEffects}.luau`,
 `shared/Util/TweenPresets.luau` (tuned), `assets/audio/*` + `LICENSES.md`.
 
@@ -336,10 +393,16 @@ verified. No sound plays after leaving a run. Vignette/shake within the intensit
 
 **Objective.** Prove it, then ship it.
 
+**Status: Blocked — release paperwork started, no gate executed.** `docs/KNOWN_LIMITATIONS.md` and
+`docs/RELEASE_CHECKLIST.md` now record the evidence levels, external inputs and every open Play/live
+check; the checklist is explicitly **NO-GO**. No published place, platform id, licensed audio, device
+measurement or soak exists, so none of the exit criteria can be signed. The automated edit-mode suite
+(185 cases) is the only completed gate evidence.
+
 **Dependencies.** All phases. **Blocked on** a published testing place `[LIVE]`.
 
 **Files.** All `*.spec.luau` suites, `server/Tests/RunTests.server.luau`, `client/Dev/*`,
-`README.md` final, `docs/KNOWN_LIMITATIONS.md`, `docs/RELEASE_CHECKLIST.md`, `docs/CHANGELOG.md`.
+`README.md` final, `docs/KNOWN_LIMITATIONS.md`, `docs/RELEASE_CHECKLIST.md`, `CHANGELOG.md`.
 
 **Exit criteria.**
 1. Full test suite green (`09` §4).

@@ -14,6 +14,8 @@
 10. [10 — Requirements Register](10_REQUIREMENTS_REGISTER.md) — all 48 line items of Prompts B–E with status
 11. [11 — Studio Integration Gate](11_PHASE2_VERIFICATION.md) — the run sheet for the first session on the PC
 12. [12 — Studio Handoff](12_STUDIO_HANDOFF.md) — Windows setup, launch, open Studio-only issues
+13. [Known Limitations](KNOWN_LIMITATIONS.md) — what is not proven, and what would prove it
+14. [Release Checklist](RELEASE_CHECKLIST.md) — Phase 10 go/no-go, currently NO-GO
 
 The repository overview and the outstanding-integrations checklist are in the root
 [README](../README.md).

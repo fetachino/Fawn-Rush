@@ -25,6 +25,10 @@ Net.REMOTES = {
 	ProfileRequest = "ProfileRequest",
 	ProfileSync = "ProfileSync",
 	ProgressionResult = "ProgressionResult",
+
+	-- Leaderboard request/response. The client sends only a scope and request id.
+	LeaderboardRequest = "LeaderboardRequest",
+	LeaderboardData = "LeaderboardData",
 }
 
 Net.RATE = {
@@ -33,6 +37,7 @@ Net.RATE = {
 	StartRunRequest = 1,
 	EndRun = 2,
 	ProfileRequest = 4,
+	LeaderboardRequest = 4,
 }
 
 return Net

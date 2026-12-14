@@ -4,7 +4,6 @@
 -- See docs/04_GAMEPLAY_MECHANICS_SPEC.md §3.
 
 local Workspace = game:GetService("Workspace")
-local RunService = game:GetService("RunService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")

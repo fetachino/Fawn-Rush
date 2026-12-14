@@ -6,7 +6,9 @@ local RunService = game:GetService("RunService")
 local Controllers = script.Parent.Controllers
 
 local ControllerRegistry = require(Controllers.ControllerRegistry)
+local ProfileController = require(Controllers.ProfileController)
 local SessionController = require(Controllers.SessionController)
+local AudioController = require(Controllers.AudioController)
 local InputController = require(Controllers.InputController)
 local WorldRenderer = require(Controllers.WorldRenderer)
 local TrafficRenderer = require(Controllers.TrafficRenderer)
@@ -21,7 +23,10 @@ local UIController = require(Controllers.UIController)
 
 local registry = ControllerRegistry.new()
 
+registry:register("Profile", ProfileController, 5)
 registry:register("Session", SessionController, 10)
+-- Buses exist before any run signal can ask for a cue.
+registry:register("Audio", AudioController, 15)
 registry:register("Input", InputController, 20)
 registry:register("World", WorldRenderer, 30)
 registry:register("Traffic", TrafficRenderer, 40)

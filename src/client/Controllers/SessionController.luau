@@ -51,7 +51,7 @@ local nextStartRequestId = 0
 local pendingStartRequestId = nil
 local queuedStartRequest = nil
 
-local remotes = {}
+local remotes: any = {}
 
 local function flushStartRequest()
 	if not queuedStartRequest or not ready then

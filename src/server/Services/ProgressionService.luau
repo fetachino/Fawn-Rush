@@ -10,7 +10,6 @@ local XpProgression = require(Shared.Progression.XpProgression)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local CurrencyService = require(script.Parent.CurrencyService)
 
-local PlayerDataService = require(script.Parent.PlayerDataService)
 local ProgressionService = {}
 
 local XP_SOURCES = { run = true, mission = true, achievement = true }
@@ -79,7 +78,6 @@ function ProgressionService.processRun(player, run, reason: string)
 	if not profile then return false, "profile_unavailable" end
 	local oldLevel = profile.level
 	local previousBest = profile.stats.bestDistance
-	local perWorld = profile.stats.perWorld[run.world.id]
 	local isNewBest = rows > previousBest
 	local runXP = XpProgression.xpForRun({
 		rows = rows,

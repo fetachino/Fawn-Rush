@@ -5,11 +5,12 @@ Owner: Mobile UI/UX Designer. Implementation owner: `UIController`, `UI/*`.
 The target is a UI that a 12-year-old can operate with a thumb, in landscape, on a 6-inch screen, in a
 room with glare on the glass, while a bus is coming. Every rule below is in service of that.
 
-**Implementation status (Phase 5 audit).** This document remains the design target, not a claim that all
-screens or components exist. Current source has the lobby, world selection, HUD, results, catalogue/detail,
-customization shell, shop shell and session-local settings. Pause, quests, rewards, leaderboard, events,
-unlock reveal, account services and purchase/ownership flows are not connected. Code-level layout tests
-are written but have not been executed; no screen has been Studio-verified.
+**Implementation status (Phase 6 client slice).** This document remains the design target, not a claim that
+all screens or components exist. Current source has the lobby, world selection, HUD, results,
+catalogue/detail, customization shell, shop shell and profile-backed reduced-motion/text-size settings. The lobby now shows level and
+saved acorns and claims the daily reward; world selection reads live unlock state. Pause, quests, a daily
+calendar, level-up presentation, leaderboard, events, unlock reveal, full account services and purchase/ownership
+flows are not connected. Code-level layout tests execute, but no screen has been Studio-verified.
 
 ---
 
@@ -293,8 +294,9 @@ carousel once unlocked.
 - Jump: a circular 96 px button bottom-right, present only in worlds where jumping does something.
 - The central band (from 22% to 78% of screen height) is reserved: **no persistent HUD may enter it.**
   `UIConfig.hudLayout()` supplies the same pixel rectangles used by HUD layout and code-level checks;
-  these checks cover nine scenarios across eight viewport sizes, including safe insets, but remain
-  unexecuted and do not replace Studio rendering review. There is no pause button/service in the current HUD.
+  these checks cover nine scenarios across eight viewport sizes, including safe insets; they now execute
+  in the suite harness but do not replace Studio rendering review. There is no pause button/service in the
+  current HUD.
 
 ### 5.4 Pause
 
@@ -443,8 +445,8 @@ Screen regions in the run:
 
 The Phase 5 code-level layout test consumes `UIConfig.hudLayout()` rectangles and checks the protected
 band, screen bounds, touch-target sizes and portrait guidance clearance across the six original ratios plus
-compact landscape (844×390), a portrait safe-inset case and a 320×400 compact portrait case. It is written,
-not executed; actual device geometry remains unverified.
+compact landscape (844×390), a portrait safe-inset case and a 320×400 compact portrait case. It now executes in
+the suite harness; actual device geometry remains unverified.
 
 ### 7.3 Tutorial
 

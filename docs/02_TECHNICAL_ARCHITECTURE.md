@@ -55,8 +55,8 @@ against a per-session error budget that surfaces in the developer overlay.
                         │    TrafficViewController (interpolation) │
                         │    CameraController  (frame-locked)      │
                         │    UIController      (screens/router)    │
-                        │    EffectsController (pooled VFX)        │
-                        │    AudioController   (3 buses)           │
+                        │    EffectsController (budgeted VFX)        │
+                        │    AudioController   (4 buses)           │
                         └───────────────┬──────────────────────────┘
                                         │
                         ┌───────────────┴──────────────────────────┐
@@ -255,58 +255,47 @@ correction beyond a number quietly changing.
 
 ## 7. Data layer
 
-### 7.1 Schema (v3, canonical)
+### 7.1 Schema (v4, canonical)
+
+`shared/Progression/ProfileSchema.luau` is the source of truth. The persisted shape is:
 
 ```lua
 type Profile = {
-	_v: number,                     -- schema version
-	_savedAt: number,               -- os.time() of last write
+	schemaVersion: number,          -- currently 4
 	userId: number,
 	createdAt: number,
-
-	currencies: { acorns: number, golden: number },
-	level: { xp: number, level: number },
-
-	records: {
-		bestRows: number, bestScore: number, bestCombo: number,
-		totalRows: number, totalRuns: number, totalDeaths: number,
-		totalNearMisses: number, playSeconds: number,
-	},
-
-	animals:  { owned: { [string]: boolean }, equipped: string, unlockedAt: { [string]: number } },
-	cosmetics:{ owned: { [string]: boolean }, equipped: { [string]: string? },
-	            loadouts: { Loadout }, equippedLoadout: number },
-
+	currencies: { acorns, goldenAcorns, acornsEarned, acornsSpent, goldenAcornsEarned, goldenAcornsSpent },
+	totalXP: number,
+	level: number,                  -- derived, persisted for validation
+	animals: { owned: { [string]: boolean }, selected: string, unlockedAt: { [string]: number } },
+	worlds: { unlocked: { [string]: boolean } },
+	achievements: { [string]: { progress, complete, claimed } },
 	missions: {
-		daily:  { resetAt: number, entries: { MissionEntry } },
-		weekly: { resetAt: number, entries: { MissionEntry } },
-		rerollsUsed: number,
+		daily:  { period: number, entries: { MissionEntry }, pending: { MissionEntry } },
+		weekly: { period: number, entries: { MissionEntry }, pending: { MissionEntry } },
 	},
-
-	achievements: { [string]: { progress: number, complete: boolean, claimed: boolean } },
-	login: { dayIndex: number, lastClaimAt: number, cycle: number },
-
-	settings: {
-		music: number, sfx: number, ui: number, muted: boolean,
-		graphicsTier: "auto" | "low" | "medium" | "high",
-		reducedMotion: boolean, cameraShake: boolean,
-		inputMap: { [string]: string },     -- action -> key/gamepad code
+	stats: {
+		bestDistance, totalDistance, totalRuns, totalDeaths, totalCollectibles,
+		totalNearMisses, totalTimePlayed, weeklyMissionClaims,
+		perWorld: { [string]: { bestDistance, runs } },
 	},
-
-	stats: { perWorld: { [string]: { bestRows: number, bestScore: number, runs: number } } },
-	purchases: { owned: { [string]: boolean }, productCounts: { [string]: number } },
-	flags: { tutorialDone: boolean, badgesAwarded: { [string]: boolean }, firstRunDone: boolean },
-	badges: { [string]: boolean },       -- platform badge ids already awarded
+	dailyReward: { lastClaimDay, streak, cycles, totalClaims },
+	cosmetics: { owned: { [string]: boolean }, selected: { [string]: string } },
+	purchases: { processed: { [string]: boolean } },   -- receipt markers, bounded
+	settings: { reducedMotion: boolean, textScale: number }, -- textScale 0.9 .. 1.4
 }
 ```
 
-Defaults are produced by `SchemaMigration.defaults()`. Runtime code never indexes the profile without
-a nil-safe read; `ProfileUtil.get(profile, "currencies.acorns", 0)` exists for that.
+All defaults are produced by `ProfileSchema.defaults()`. v1, v2 and v3 records migrate through
+`ProfileMigration`; an unknown future version is refused rather than replaced. The older sketch in this
+section described planned loadouts, audio settings and flags that are not in the persisted schema yet.
 
 ### 7.2 Session-locked store
 
-`ServerScriptService/Server/Services/Data/ProfileStore.luau` — our own implementation, ~250 lines,
-because the semantics we need are specific and the failure modes are catastrophic if wrong.
+`ServerScriptService/Server/Data/ProfileStore.luau` — our own adapter, because the semantics we need
+are specific and the failure modes are catastrophic if wrong. The source is authoritative for field names
+and constants; the sketch below records the design intent, not the exact implementation (`lock.sessionId`,
+`lock.expiresAt`, `ProfileStore.makeLoadTransform`, 300 s session lock, four attempts at 1/2/4 s).
 
 **Load** (per player, in `PlayerDataService`):
 
@@ -404,8 +393,8 @@ Controllers are required to be **idempotent on `Start`** so a respawn or rejoin 
 | `TrafficViewController` | Interpolates `TrafficSim` output to render CFrames, recycles pooled models | Never runs collision logic that grants rewards |
 | `CameraController` | Frame-locked follow, death pull-back | `RenderStepped`; no TweenService on the camera |
 | `UIController` | Router, screen stack, input capture | One screen owns input at a time |
-| `EffectsController` | Pooled emitter, screen shake (offset only), vignette | Caps concurrent emitters by `GraphicsTier` |
-| `AudioController` | Music director, SFX director, 3 buses, ducking | Bus volumes from settings; nothing bypasses |
+| `EffectsController` | Screen shake (offset only), vignette, pickup sparkle | `VfxRules` caps concurrent emitters and burst size by tier; no pool yet |
+| `AudioController` | Music director, SFX director, 4 buses (Master/Music/SFX/UI), ducking | Bus volumes from settings; nothing bypasses; a missing id never creates a Sound |
 
 **Input contexts.** `Lobby`, `Gameplay`, `Modal`, `Cutscene`. Each context declares which inputs it
 consumes; the top of the stack wins. Gameplay consumes direction and jump; `Modal` consumes
@@ -503,7 +492,7 @@ non-existent animal id would corrupt a save later. Fail fast at boot, not at run
 | Gamepass id `0` in config | Feature disabled, warning at boot | Purchase button absent, not dead |
 | Product id `0` | Same | Pack tile shows "Coming soon" and is not clickable |
 | Badge id `0` | Award path no-ops | Nothing |
-| Audio asset id `0` | Bus silent, one warning per id | Silence, never an error loop |
+| Audio asset id `0` | Director refuses before creating a Sound; catalogue validation reports it | Silence, never an error loop |
 | Player leaves mid-run | Run finalised as abandoned, saved | — |
 | Server shutdown | `BindToClose` saves all, releases locks | Rejoin elsewhere with data intact |
 

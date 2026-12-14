@@ -194,4 +194,8 @@ GameConfig.WORLD_UNLOCK_ENFORCED = true
 GameConfig.RUN_TESTS_ON_BOOT = true
 GameConfig.TEST_CHUNK_SAMPLES = 50
 
+-- Unpublished Studio places cannot reach DataStore. When this is on, a Studio server with no
+-- DataStore falls back to in-memory profiles so the game is playable. Never used live.
+GameConfig.STUDIO_MEMORY_PROFILES = true
+
 return GameConfig

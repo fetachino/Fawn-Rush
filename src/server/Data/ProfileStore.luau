@@ -8,17 +8,24 @@ local RobloxRunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProgressionConfig = require(Shared.Config.ProgressionConfig)
+local GameConfig = require(Shared.Config.GameConfig)
 local ProfileSchema = require(Shared.Progression.ProfileSchema)
 local ProfileMigration = require(Shared.Progression.ProfileMigration)
 
 local ProfileStore = {}
 local store = nil
+local memory = {}
+local memoryMode = false
 
 function ProfileStore.newSessionId(userId: number): string
 	return tostring(game.JobId) .. ":" .. tostring(userId) .. ":" .. HttpService:GenerateGUID(false)
 end
 
 function ProfileStore.init()
+	store = nil
+	memory = {}
+	memoryMode = false
+
 	local storeName = RobloxRunService:IsStudio()
 		and ProgressionConfig.STUDIO_STORE_NAME
 		or ProgressionConfig.STORE_NAME
@@ -30,6 +37,28 @@ function ProfileStore.init()
 	else
 		store = nil
 	end
+
+	-- An unpublished Studio place cannot reach DataStore at all. Probe once so the local game is
+	-- playable; the flag is Studio-only and never applies to a live server.
+	if store and RobloxRunService:IsStudio() and GameConfig.STUDIO_MEMORY_PROFILES then
+		local probeOk = pcall(function()
+			store:GetAsync("__fawn_rush_probe__")
+		end)
+		if not probeOk then store = nil end
+	end
+
+	if not store and RobloxRunService:IsStudio() and GameConfig.STUDIO_MEMORY_PROFILES then
+		memoryMode = true
+		warn("[ProfileStore] DataStore is unavailable in Studio; using IN-MEMORY profiles. "
+			.. "Progress will NOT survive this Play session. Publish the place to test persistence.")
+	end
+end
+
+-- "datastore", "studio_memory" or "unavailable". Surfaced in diagnostics only.
+function ProfileStore.mode(): string
+	if memoryMode then return "studio_memory" end
+	if store then return "datastore" end
+	return "unavailable"
 end
 
 function ProfileStore.makeLoadTransform(userId: number, sessionId: string, now: number)
@@ -120,8 +149,14 @@ function ProfileStore.makeReleaseTransform(sessionId: string)
 end
 
 local function performUpdate(userId: number, transform)
-	if not store then return false, nil, "datastore_unavailable" end
 	local key = "player_" .. tostring(userId)
+	if memoryMode then
+		local ok, result = pcall(transform, memory[key])
+		if not ok then return false, nil, tostring(result) end
+		if result ~= nil then memory[key] = result end
+		return true, result, nil
+	end
+	if not store then return false, nil, "datastore_unavailable" end
 	local ok, result = pcall(function()
 		return store:UpdateAsync(key, transform)
 	end)
@@ -135,11 +170,11 @@ local function waitBeforeRetry(attempt: number)
 end
 
 function ProfileStore.load(userId: number, sessionId: string)
-	if not store then return false, nil, "datastore_unavailable" end
+	if not store and not memoryMode then return false, nil, "datastore_unavailable" end
 	local lastError = "load_failed"
 	for attempt = 1, ProgressionConfig.MAX_LOAD_ATTEMPTS do
 		local transform, getOutcome = ProfileStore.makeLoadTransform(userId, sessionId, os.time())
-		local ok, record, err = performUpdate(userId, transform)
+		local ok, _, err = performUpdate(userId, transform)
 		local outcome = getOutcome()
 		if ok and outcome.kind == "loaded" then
 			return true, outcome.profile, nil

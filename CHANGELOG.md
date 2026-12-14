@@ -1,3 +1,344 @@
+## Analyzer cleanup — 2026-11-25
+
+Cleared the remaining Luau analyzer diagnostics without changing behaviour.
+
+### Changed
+
+- `SessionController` annotates its dynamic remote table as `any` instead of an empty sealed table, so
+  `startRun` is no longer reported as a missing key.
+- Removed unused `RunService` and `Players` imports from `CameraController` and
+  `WorldEffectsController`.
+- Mutation callbacks in `AchievementService`, `AnimalService`, `LoginRewardService` and `MissionService`
+  now return explicitly on their success path; this silences `ImplicitReturn` and makes the callback
+  contract uniform.
+
+### Executed
+
+- `luau-lsp analyze`: **zero diagnostics** across `src`.
+- `rojo build`: succeeded.
+- `run-in-roblox`: **185/185 passed**.
+
+---
+## Combo speed lines — 2026-11-25
+
+Added the remaining screen-level speed cue without introducing an asset or a per-frame allocation.
+
+### Added
+
+- `VfxRules.speedLineAlpha` maps the server-provided combo ladder (1–5) to a bounded 0–0.22 alpha and
+  returns zero under reduced motion or for non-finite input.
+- `EffectsController` builds 12 static edge frames once; `update(dt)` smooths their transparency toward
+  the combo target. No frame creates an Instance, and leaving the run fades them out with `state.active`.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **185/185 passed** (cumulative 16, 57, 87, 101,
+  163, 174, 185). Phase 9 now has 11 cases.
+- `selene` on the changed VFX files: 0 errors, 0 warnings, 0 parse errors.
+
+### Still missing
+
+- Speed lines have not been observed in Play; screen placement and alpha need S19/Play review.
+- No unlock radial, no pooled emitter and no licensed audio.
+
+---
+## Release-gate paperwork — 2026-11-25
+
+Started the Phase 10 deliverable that does not require a published place: an honest limitations
+inventory and a go/no-go checklist. No gate is signed.
+
+### Added
+
+- **`docs/KNOWN_LIMITATIONS.md`**: evidence levels (implemented/source-reviewed/test-executed/
+  Studio/live), the five external inputs, and unproven gameplay, profile, collection, leaderboard,
+  audio/VFX, security and operations surfaces.
+- **`docs/RELEASE_CHECKLIST.md`**: preflight commands, Studio Play checks, published DataStore checks,
+  purchase/receipt checks, performance/soak, exploit matrix and rollback/sign-off. It records
+  **NO-GO**; all Play/live boxes are open.
+- Milestone and index links for both documents.
+
+### State
+
+- Automated evidence was **184/184** at this documentation commit; the later speed-line slice raised it
+  to 185/185. No execution was claimed for the paperwork itself.
+- The recovery branch is still unpushed.
+
+---
+## Audio and VFX foundation — 2026-11-25
+
+Started Phase 9 with an explicit asset contract rather than invented ids. The game remains silent because
+no audio has been licensed or uploaded; the architecture is wired so an id is the only missing input.
+
+### Added
+
+- **Audio catalogue**: `AudioConfig` lists exactly 34 cues (`ui`, `movement`, `collect`, `run`,
+  `progression`, `world`) and 6 tracks (menu plus five worlds). Every entry has `assetId = 0` and is
+  therefore reported as missing; `AudioRules.validate` checks counts, unique ids and bus membership, and
+  `summary` reports **0 of 34 cues / 0 of 6 tracks configured**.
+- **Buses and directors**: `AudioBuses` reuses `FawnRushMaster`, `FawnRushMusic`, `FawnRushSFX` and
+  `FawnRushUI` SoundGroups. `MusicDirector` owns one looping track with cross-fade and ducking;
+  `SfxDirector` caps voices and destroys each cue on end. Both refuse an unconfigured id before creating
+  a Sound, so no silent instances leak.
+- **Lifecycle**: `AudioController` registers between Session and Input, starts the menu track, follows
+  run start/world select/pickup/near miss/run end/lobby return, and stops music and all voices on
+  controller stop. `UIController` cross-fades when a world is selected.
+- **VFX budget**: `VfxConfig` defines low/medium/high emitter, burst and per-second ceilings; `VfxRules`
+  owns the pure checks and shake cap. `EffectsController` consults the budget before creating a pickup
+  sparkle and exposes its active emitter count and tier.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **184/184 passed** (cumulative 16, 57, 87, 101,
+  163, 174, 184). Phase 9 adds 10 cases.
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true ... leaderboard=true`.
+- `run-in-roblox --script tools/bootcheck.server.lua`: `[boot] ok=true err=nil`.
+- `selene` on the Phase 9 audio/VFX files: 0 errors, 0 warnings, 0 parse errors.
+
+### Still missing
+
+- No audio asset exists: **34 cues and 6 tracks are explicitly missing**, so nothing can be heard.
+- `client/Effects/{ParticlePresets,Pools,ScreenEffects}` are not built; sparkles are unpooled, and speed
+  lines and the unlock radial are absent.
+- Tier caps are static safety ceilings, not measured performance. Reduced-motion audio/VFX behaviour and
+  the run lifecycle need Play verification.
+
+---
+## Settings persistence slice — 2026-11-25
+
+Closed the Phase 6 persistence gap for the accessibility controls that were still session-only. Reduced
+motion and text size now live in the profile, survive a rejoin and are validated by the server.
+
+### Added
+
+- **Schema v4**: `profile.settings = { reducedMotion: boolean, textScale: number }`; text scale is bounded
+  to `0.9 .. 1.4`. `SettingsRules` owns normalization, saved-value validation and the mutation helper.
+  v1/v2/v3 records migrate forward; v2 now migrates through the v3 purchase-marker step instead of
+  jumping straight to the current version. The client snapshot carries `settings`.
+- **Server intent**: `update_settings` is a closed `ProfileRequest` action carrying exactly
+  `reducedMotion` and `textScale`; malformed, out-of-range or extra fields are refused before the
+  atomic `PlayerDataService.mutate` write. Settings fields on any other action are also refused.
+- **Client wiring**: `ProfileController.updateSettings` sends the validated pair after a 250 ms debounce;
+  `UIController` applies a ready snapshot to `Theme`, the root scale and the Settings screen. The
+  Settings copy now says the values are saved to the profile, not session-only.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **174/174 passed** (cumulative 16, 57, 87, 101,
+  163, 174). Phase 6 grew from 62 to 64 cases: v3→v4 defaults, range rejection, apply/no-op and the
+  `update_settings` envelope.
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true ... leaderboard=true`.
+- `run-in-roblox --script tools/bootcheck.server.lua`: `[boot] ok=true err=nil`; 15 remotes.
+- `selene` on `SettingsRules` and `ProfileRequestRules`: 0 errors, 0 warnings, 0 parse errors.
+
+### Still missing
+
+- No Play-mode rejoin has proved the round trip; the client apply/debounce path is source-reviewed only.
+- Audio volume/mute, graphics tier and input remapping are not in the schema or Settings screen.
+- The edit-mode harness cannot run client `LocalScript`s, so the request/echo behaviour needs S18 in
+  `docs/12_STUDIO_HANDOFF.md`.
+
+---
+## Leaderboard slice — 2026-11-25
+
+Added the first Phase 8 social surface: server-owned global and weekly best-row boards with a 60 s cache.
+Rows are written only from validated run results; the client can request a scope but cannot submit a row.
+
+### Added
+
+- **Leaderboard rules and stores**: `LeaderboardConfig` fixes 60 s caching, top-100 reads, Monday 00:00 UTC
+  weekly keys and a 5 s write cooldown. `LeaderboardRules` owns week keys, row bounds and deterministic
+  ranking (rows descending, user id ascending). `LeaderboardStore` uses separate global/weekly
+  `OrderedDataStore`s (a fresh weekly store per week, so Monday actually clears), keeps a player's maximum
+  through atomic `UpdateAsync`, serves the last cache when a store read fails, and reports
+  `stale`/`persistent` to the client. Studio or an unpublished place uses an explicit memory board.
+- **`SocialService`**: writes the run's validated `rows` at run end, resolves names server-side, answers
+  `LeaderboardRequest` with at most ten rows and never exposes a write remote. A 60 s loop refreshes both
+  boards while players are present.
+- **Client**: `LeaderboardController` sends only `{requestId, scope}`; `Leaderboard` draws Global/Weekly
+  tabs, rank/name/rows, a highlighted own row, personal-best strip, empty/loading/stale/session-local
+  states and a lobby `BOARDS` entry. The screen deliberately has no Friends/Personal tab yet.
+- **Remotes**: `LeaderboardRequest` (rate 4) and `LeaderboardData`; total remotes are now 15.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **172/172 passed** (cumulative 16, 57, 87, 99, 161,
+  172). The new `Phase8Tests` suite has 11 cases covering week rotation, bounded rows, ranking ties,
+  memory bests, cache expiry, stale fallback and separate global/weekly stores.
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true ... leaderboard=true`; the screen builds,
+  formats `1,200`, shows the personal best and session-local disclosure in edit mode.
+- `run-in-roblox --script tools/bootcheck.server.lua`: `[boot] ok=true err=nil`; all 15 remotes present.
+- `selene` on the new production modules: 0 errors, 0 warnings.
+
+### Still missing
+
+- Friends/Personal tabs, nameplate colour/animal icons and a pinned rank for players outside the top 10.
+- A live `OrderedDataStore` read/write, cross-server ranking and a 16-player contention test.
+- Events, pass perks, ownership consumption, revive granting and orders (`docs/07` §7–§8).
+## Phase 7/8 slice — 2026-11-25
+
+Completed the inventory/equip/reveal slice of Phase 7 and the receipt/offer foundation of Phase 8. This is
+**not** a Play session and **no purchase or asset id has been invented**: every pass and product id is `0`, so
+the shop intentionally renders no offer until the owner creates them in the Creator Dashboard.
+
+### Added
+
+- **Phase 7 catalogue and inventory**: `CosmeticConfig` defines exactly 58 items across 10 slots;
+  `InventoryService` buys and equips with server-side ownership/balance checks; schema, migration and
+  `ProfileSync` carry owned and selected cosmetics; `CosmeticRules` validates slot/item/ownership and warns
+  when a hat may clip a long-eared animal.
+- **Customize screen**: ten slot tabs, balance and summary, six-card grid, free equip after unlock,
+  two-tap purchase, unequip, busy/status states, and long-ear fit warnings.
+- **Seven-tier unlock reveal**: `UnlockRevealRules` gives Common through Secret distinct colour, shape,
+  motion, duration and a reserved sound-cue name; `UnlockReveal` draws the card and blocks input beneath it.
+  Animal and cosmetic purchases trigger it. No audio asset id is claimed.
+- **Phase 8 offer catalogue**: five passes and five products with server-owned grant tables, verbatim
+  disclosure copy, configured-only visibility and exact acorn-per-Robux data. No fake best-value badge.
+- **Receipt core**: `ReceiptLedger` claims a `PurchaseId` atomically (DataStore `UpdateAsync`; memory in
+  tests), refuses concurrent claims and reclaims a stale claim after 300 s. `ReceiptProcessor` validates the
+  product, grants once and releases a claim on grant failure. `CurrencyService.grantPurchase` writes the
+  acorns and a `profile.purchases.processed` marker in one mutation, then flushes the profile before the
+  receipt is acknowledged; a replay finds the marker and does not double-grant. `MonetizationService`
+  assigns `ProcessReceipt`, caches `UserOwnsGamePassAsync` and refuses unknown/unconfigured products.
+- **Shop UI**: Acorns/Passes/Extras tabs, configured-only cards with name, Robux price, per-Robux math and
+  disclosure, plus an honest empty state. Client prompts are hints only.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **161/161 passed** (cumulative 16, 57, 87, 99, 161).
+  New receipt tests cover 20 replays of one `PurchaseId` granting once, failed-grant release, concurrent
+  refusal, unknown products and catalogue visibility; schema v3 tests cover the v2 migration and the
+  bounded purchase markers.
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true lobby=true worlds=true shop=true
+  collection=true customize=true reveal=true progress=true results=true`.
+- `run-in-roblox --script tools/bootcheck.server.lua`: `[boot] ok=true err=nil`; remote list unchanged.
+- `selene` on the new Phase 7/8 modules: 0 errors, 0 warnings.
+
+### Still missing
+
+- Cosmetic meshes/nameplates, a real 3D cosmetic fitting preview, loadouts, cosmetic audio playback and a
+  measured 30 FPS collection scroll.
+- Every pass perk (VIP, loadouts, bundles, trails, Double Acorns), revive granting, live ownership
+  consumption, leaderboards, social/events and a published-place purchase test.
+- The DataStore ledger path is source-only; the 20-replay proof used the memory backend. The durable
+  flush path is source-reviewed but has not executed against a published DataStore.
+- Play-mode verification of client boot, UI navigation, rendering, input, profile sync and layout.
+
+### Status
+
+Phase 7: **Partial**. Phase 8: **Partial**, blocked on five gamepass ids and five product ids `[STUDIO]`.
+Requirements B10 and C1–C3 move Pending → Partial; D6, D7 and D9–D13 move Pending → Partial. Rollup:
+B 6/6/0, C 0/10/2, D 0/7/6, E 0/3/8; overall **6 Built · 26 Partial · 16 Pending · 0 Verified**.
+
+---
+## Phase 6 client slice — 2026-11-25
+
+Connected the first client-facing progression surfaces to the tested server. This is **not** a complete
+Phase 6 client and no Play session is claimed: the modules were constructed and asserted in Studio edit
+mode, which does not run `LocalPlayer`, input or rendering.
+
+### Added
+
+- **`ProfileController`** mirrors every `ProfileSync` snapshot and exposes status/reason plus requests for
+  `claim_daily`, ready missions, ready achievements and animal unlocks. It requests a sync after remotes
+  connect to cover a push sent before the client listener existed, wraps request ids, reports
+  `network_unavailable` instead of pretending a send succeeded, and clears a dropped claim so the button
+  cannot stay busy forever.
+- **Lobby profile line**: the world label now ends in `LV n · x acorns`, sourced from the saved profile,
+  a slim XP bar under it shows progress to the next level, and a `DAILY +n` button with slot detail claims
+  the daily reward. Claimed and unavailable states disable the button; Play is disabled until the profile is ready.
+- **Live world locks**: `RunSelect` reads the profile snapshot instead of `WorldUnlock.EMPTY_PROGRESS`, so a
+  server-unlocked world is selectable and a locked world names its requirement. Before this, every world
+  except the starter always looked locked in the client even when the server would accept the run.
+- **`ProfileViewRules`** projects formatting/button/progress state from a snapshot without granting or
+  mutating anything, covered by five new tests.
+- **Results progression line**: the run-over card now shows `NEW BEST · LEVEL n · +XP` (or `+XP · +N SAVED`)
+  from the server's `progression` payload via the pure `ResultsViewRules`, instead of ignoring it.
+- **`tools/uicheck.server.lua`** builds the lobby, world selector and results card in edit mode and asserts
+  the profile suffix, XP-bar ratio, daily text/detail/enabled states, locked/unlocked selector states and the
+  results progression line.
+
+### Executed
+
+- `rojo build` succeeded.
+- `run-in-roblox --script tools/runtests.server.lua`: **142/142 passed** (cumulative 16, 57, 87, 99, 142).
+- `run-in-roblox --script tools/uicheck.server.lua`: `[ui] ok=true lobby=true worlds=true results=true`.
+- `selene` on the changed files: 0 errors, 0 parse errors. `luau-lsp analyze` reported no diagnostics in
+  the new client/shared files; the only source diagnostic was the pre-existing `SessionController` remote
+  table annotation.
+
+### Still missing
+
+level-up animation, daily calendar, mission and achievement panels, a full profile screen, and all
+Play-mode/input/rendered-layout verification. Claims still mark
+before granting, so a grant failure after the mark is not compensated; the live DataStore and multiplayer
+soak criteria in `docs/08` remain unproven.
+
+## Phase 6 server verification pass — 2026-11-25
+
+Audited the existing Phase 6 server code, fixed three defects that blocked real use, added a fifth suite,
+and executed every suite for the first time in Studio edit mode. **The Phase 6 client is still not wired.**
+No Play session, no asset upload, no purchase and no live DataStore test are claimed.
+
+### Fixed
+
+- **The seventh daily reward was unreachable.** Claiming slot 7 set `daily.streak = 7`, but schema
+  validation capped the streak at `#REWARDS - 1` (6). The claim's mutation was rejected, the 150-acorn
+  reward could never be paid, and the streak stayed at 6. The upper bound is now `#REWARDS`; migration
+  clamps legacy values to the same range. A regression test covers the seventh claim.
+- **`PresenceService.start` aborted the service registry.** It called `SetAttribute` with `.` on the
+  ReplicatedStorage instance instead of `:`. The registry now starts Presence normally.
+- **An unpublished Studio place could not load any profile.** `GetDataStore` fails there, so every run
+  returned `profile_unavailable`. Studio-only, opt-in (`GameConfig.STUDIO_MEMORY_PROFILES`) in-memory
+  profiles now keep local Play testable after a guarded probe fails. Live servers never use this path and
+  still fail closed. `ProfileStore.mode()` reports `datastore`, `studio_memory` or `unavailable`.
+- Migration now validates and clamps `daily.lastClaimDay`, `streak` (0–7), `cycles` and `totalClaims`
+  instead of trusting a v1 record.
+- Removed a duplicate `PlayerDataService` require and an unused loop variable from `ProgressionService`.
+- Corrected test-only type casts and the `wolfpup` animal id in migration fixtures.
+- `Theme.scaleFor` and `PresenceController` no longer rely on union-typed attribute values; behaviour is
+  unchanged.
+
+### Added — Phase 6 tests
+
+`src/server/Tests/Phase6Tests.luau` adds 35 cases: schema defaults/validation/level mismatch/currency/
+animal/world/clone/snapshot, XP curve boundaries and caps, currency grant/spend, the seven-slot daily
+cycle (including same-day refusal and the old streak-7 bug), mission objectives/world/claim-once/archive,
+achievement metrics, v1 migration/repair/future/corrupt records, session-lease load and save transforms,
+the request envelope, and UTC day/week boundaries.
+
+### Executed
+
+- `rojo build` → `run-in-roblox` suite harness: **134/134 passed** (16 + 41 + 30 + 12 + 35, cumulative).
+- Manual boot harness: all 13 remotes present, registry initialised and started, profile load/save/release
+  round-trip; second server refused as `session_locked`, stranger save refused as `lock_lost`.
+- Service-level reward exercise: daily claim paid 25, same-day claim refused, forced day-7 claim paid 150
+  and persisted streak 7; three completed daily missions claimed once for 105 acorns and 120 XP, reaching
+  level 2 with the 20-acorn level reward; a second claim returned `nothing_ready`.
+- `selene src`: 0 errors, 0 parse errors. `luau-lsp analyze`: remaining diagnostics are style-only
+  (`ImplicitReturn`) plus generated `assets/manifest.json` inference; no source type errors remain.
+
+### Still not done
+
+- Client progression: no profile controller, sync handling, XP/level display, acorn balance, daily
+  calendar, mission or achievement screens. Claim buttons and all Phase 6 UI are absent.
+- Play-mode verification of boot, lobby, HUD, results and device layout.
+- Live DataStore reliability, 16-player `BindToClose` load and the 500-run currency soak (Phase 6 exit
+  criteria 3–5 remain unproven).
+- Known server trade-off: claims mark entries before granting, so a grant that fails after the mutation
+  loses that reward; the final save releases the session lock even when the save fails.
+
+### Status
+
+Phase 6 server: **Built and source-tested**. Phase 6 overall: **Partial** because the player cannot see,
+use or claim any of it yet. Requirements C4–C9 and C12 move from Pending to Partial. Rollup: B 6/5/1,
+C 0/7/5, D 0/0/13, E 0/3/8; overall **6 Built · 15 Partial · 27 Pending · 0 Verified**.
+
+---
 ## Phase 5 follow-up — responsive source completion
 
 A focused source pass completed the responsive layouts and portrait HUD guidance that were still addressable

@@ -101,34 +101,31 @@ mechanic that punishes non-payers.
 product or pass ids.
 
 ```lua
---!strict
+--!nonstrict
 local MonetizationConfig = {}
 
-MonetizationConfig.passes = {
-	vip            = { id = 0, name = "VIP Pass",           priceHint = 299 },
-	loadoutSlots   = { id = 0, name = "Extra Loadout Slots", priceHint = 99  },
-	cosmeticBundle = { id = 0, name = "Cosmetic Bundle",     priceHint = 349 },
-	trailPack      = { id = 0, name = "Premium Trail Pack",  priceHint = 199 },
-	doubleAcorns   = { id = 0, name = "Double Acorns",       priceHint = 499 },
+MonetizationConfig.PASSES = {
+  { id = "vip", gamepassId = 0, name = "VIP Pass", robux = 299, kind = "vip",
+    disclosure = "..." },
+  -- extra_loadouts, cosmetic_bundle, premium_trails, double_acorns
 }
 
-MonetizationConfig.products = {
-	acornsSmall        = { id = 0, name = "Small Acorn Pouch",  acorns = 1000, priceHint = 49  },
-	acornsMedium       = { id = 0, name = "Medium Acorn Pack",  acorns = 3300, priceHint = 149 },
-	acornsLarge        = { id = 0, name = "Large Acorn Crate",  acorns = 9500, priceHint = 399 },
-	revive             = { id = 0, name = "Revive",             priceHint = 49  },
-	cosmeticBundle     = { id = 0, name = "Seasonal Bundle",    priceHint = 299 },
+MonetizationConfig.PRODUCTS = {
+  { id = "acorns_small", productId = 0, name = "Small Acorn Pouch", robux = 49,
+    kind = "acorns", acorns = 1000, disclosure = "..." },
+  -- acorns_medium (3300), acorns_large (9500), revive, seasonal_bundle
 }
 
--- Reverse lookup built at load: productId -> key, passId -> key
-function MonetizationConfig.resolveProduct(productId: number): string?
-function MonetizationConfig.resolvePass(passId: number): string?
-function MonetizationConfig.validate(): { warnings: { string } }   -- called at boot
+MonetizationConfig.isConfigured(offer): boolean      -- id > 0
+MonetizationConfig.visible(): { offer }              -- configured entries only
+MonetizationConfig.productForId(productId): offer?
+MonetizationConfig.gamepassForId(passId): offer?
+MonetizationConfig.acornsPerRobux(offer): number?
 ```
 
-`validate()` returns warnings (ids that are `0`, duplicate ids, ids that are not integers). Boot logs
-them and every UI surface hides the unconfigured entry rather than showing a dead tile
-(`02` §14).
+Every UI surface uses `visible()`, which drops entries whose id is `0`, so an unconfigured offer is
+never a dead tile (`02` §14). Tests assert 5 passes + 5 products, unique ids and non-empty disclosure;
+a boot-time `validate()` is not implemented yet, so id collisions are caught by tests rather than at runtime.
 
 ---
 
@@ -149,87 +146,57 @@ them and every UI surface hides the unconfigured entry rather than showing a dea
 
 ## 7. `ProcessReceipt` implementation
 
-The contract: it must return `PurchaseGranted` **only** after the grant is durably persisted, and it
-may be called repeatedly for the same `PurchaseId`.
+The contract: return `PurchaseGranted` **only** after the grant is durably saved, and tolerate repeated calls for the same `PurchaseId`.
+
+Current flow (`MonetizationService` + `ReceiptProcessor` + `ReceiptLedger`):
 
 ```lua
 MarketplaceService.ProcessReceipt = function(receiptInfo)
-	-- 1. Identify
-	local userId = receiptInfo.PlayerId
-	local productKey = MonetizationConfig.resolveProduct(receiptInfo.ProductId)
-	if not productKey then
-		Logger.warn("receipt", "unknown product " .. tostring(receiptInfo.ProductId))
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
+  local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+  if not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
 
-	-- 2. The player must be in this server; if not, do not consume the receipt.
-	local player = Players:GetPlayerByUserId(userId)
-	if not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
+  local offer = MonetizationConfig.productForId(receiptInfo.ProductId)
+  if not offer or not MonetizationConfig.isConfigured(offer) then
+    return Enum.ProductPurchaseDecision.NotProcessedYet
+  end
 
-	-- 3. Acquire the profile; refuse rather than grant into the void
-	local profile = PlayerDataService:Get(player)
-	if not profile then return Enum.ProductPurchaseDecision.NotProcessedYet end
-
-	-- 4. Serialise per player (a player may not have two receipts in flight)
-	local lock = ReceiptLock.acquire(userId, 10)
-	if not lock then return Enum.ProductPurchaseDecision.NotProcessedYet end
-	local released = false
-
-	local ok, err = pcall(function()
-		-- 5. Idempotency + grant in ONE atomic write
-		local granted = ReceiptLedger.applyPurchase(player, profile, {
-			purchaseId  = receiptInfo.PurchaseId,
-			productKey  = productKey,
-			productId   = receiptInfo.ProductId,
-			robuxPrice  = receiptInfo.CurrencySpent,
-			placeIdWherePurchased = receiptInfo.PlaceIdWherePurchased,
-		}, function(profile)
-			return MonetizationService.grantProduct(profile, productKey)
-		end)
-
-		if not granted.ok then
-			error(granted.err, 2)   -- leaves the receipt unconsumed for a retry
-		end
-	end)
-
-	if not released then lock.release() end
-	if not ok then
-		Logger.error("receipt", "grant failed for " .. player.Name .. ": " .. tostring(err))
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-	return Enum.ProductPurchaseDecision.PurchaseGranted
+  local ok, status = ReceiptProcessor.process(
+    receiptInfo,
+    ledgerFor(receiptInfo.PlayerId),
+    function(receipt, product) return grantProduct(player, product, receipt) end
+  )
+  if ok or status == "already_processed" then
+    return Enum.ProductPurchaseDecision.PurchaseGranted
+  end
+  return Enum.ProductPurchaseDecision.NotProcessedYet
 end
 ```
 
-`ReceiptLedger.applyPurchase` performs a single `UpdateAsync` on the ledger key that (a) returns the
-existing record untouched if the `purchaseId` is already present, marking the result as
-`alreadyGranted`, and (b) otherwise writes the record **before** invoking the grant callback and then
-commits the profile in the same protected section. The order is: reserve the receipt, grant into the
-profile, save the profile, mark the receipt complete. A crash between any two steps leaves the receipt
-reserved, and the retry finds the reservation, re-runs the (idempotent) grant against the profile, and
-finishes.
+1. `ReceiptLedger:claim(PurchaseId)` uses one `UpdateAsync`: a completed id is refused, a processing claim younger than 300 s is refused as `in_progress`, and a stale processing claim may be reclaimed after a crash.
+2. `CurrencyService.grantPurchase` writes the acorns **and** `profile.purchases.processed[PurchaseId]` in one profile mutation, then calls `PlayerDataService.flush` and waits for a successful DataStore save.
+3. Only after that flush does `ReceiptProcessor` mark the ledger entry completed and the service return `PurchaseGranted`.
 
-Guards:
-- `ProductPurchaseDecision.PurchaseGranted` is **never** returned if the profile save failed.
-- Unknown product ids are logged and left unconsumed (so a config fix can still honour them).
-- A receipt for a player no longer in the server is left unconsumed; Roblox retries it on their next
-  visit, which is correct behaviour for a purchase.
+This closes the crash cases: if the save failed, the ledger claim is released and the profile marker prevents a double grant on retry; if the save succeeded but ledger completion failed, the retry finds the profile marker, skips the grant, flushes and completes the ledger.
+
+Known limits:
+- The proof is edit-mode with the memory ledger backend; no published-place receipt has been replayed.
+- `grantPurchase` handles acorns and the acorn half of a bundle. The seasonal cosmetic is not granted and no seasonal item is configured.
+- Revive receipts return `grant_unavailable` until run-scoped revive inventory exists; a configured revive id must not ship before that.
+- Gamepass purchases do not use `ProcessReceipt`; no pass perk consumes `ownsPass` yet.
 
 ---
 
 ## 8. Ownership checks and restore
 
-- `MarketplaceService:UserOwnsGamePassAsync(userId, passId)` is called once on join for each configured
-  pass, then **cached in the profile** (`purchases.owned[passKey] = true`), and re-verified on every
-  join. Cache prevents a Marketplace outage from stripping a VIP's cosmetics mid-session.
-- Passes are checked at the point of effect, not at purchase time: `MonetizationService:HasPass(player,
-  key)` reads the profile cache.
-- If a pass id is reconfigured, previously owned keys stay owned (keys are semantic, ids are not
-  stored in the profile).
-- `PromptGamePassPurchaseFinished` is treated as a hint to refresh ownership, never as the grant itself.
-  Grants come from ownership queries, so a spoofed client event cannot grant anything.
-- Products are never "owned"; they are consumed. `productCounts` is bookkeeping for support, not a
-  gate.
+- `MonetizationService.ownsPass(player, gamepassId)` calls `MarketplaceService:UserOwnsGamePassAsync`
+  once per pass per session, caches the boolean in memory and returns `false` on error (fail closed).
+  Ownership is re-queried on the next join because it is not written into the profile yet.
+- Passes are **not** consumed by any perk yet. When they are, the check belongs at the point of effect,
+  not in the purchase prompt, so a spoofed client event cannot grant anything.
+- `PromptGamePassPurchaseFinished` is not implemented. The client prompt is only a hint; grants must come
+  from the ownership query.
+- Products are consumed by receipt. The per-purchase marker in `profile.purchases.processed` is the
+  support record; there is no product count or refund surface.
 
 ---
 
@@ -237,14 +204,14 @@ Guards:
 
 | Case | Behaviour |
 |---|---|
-| MarketplaceService unavailable at boot | Passes shown as unavailable, shop Robux tab shows an explanation, no crash |
+| MarketplaceService unavailable at boot | The service still boots; `ownsPass` returns `false` and receipts stay unconsumed. No outage banner is built yet. |
 | Purchase prompt cancelled | Nothing happens; no error toast (cancelling is not an error) |
-| Receipt for an unknown product | Unconsumed, logged, surfaced in the dev overlay for support |
+| Receipt for an unknown product | Unconsumed and logged; there is no support overlay yet. |
 | Receipt while the profile failed to load | Unconsumed |
 | Player leaves mid-purchase | Unconsumed; retried on next join |
 | Duplicate receipt delivery | Existing ledger record → no second grant, returns `PurchaseGranted` |
-| Grant succeeded but save failed | Receipt stays unconsumed; retry re-grants idempotently from the ledger reservation |
-| Refund (support-initiated) | Ownership is re-queried on next join; if revoked, cosmetics lock (item stays but icon greys). Never delete an item a player used. |
+| Grant succeeded but save failed | The claim is released and the receipt stays unconsumed; the in-profile marker prevents a second grant when the same server retries. |
+| Refund (support-initiated) | Not implemented. No pass perk consumes ownership yet, so there is nothing to revoke. |
 | Region / age restriction | Roblox handles the prompt; our UI only hides nothing (no region gating of content) |
 
 ---

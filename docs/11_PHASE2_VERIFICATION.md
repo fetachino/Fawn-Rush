@@ -28,12 +28,16 @@ If P1–P4 fail, stop: this is a setup problem, not a code problem.
 
 ## 1. Gate A — automated suite
 
-Press Play. With `RUN_TESTS_ON_BOOT` enabled, the server runs Phase 2, 3, 4 and 5 suites in order.
+Press Play. With `RUN_TESTS_ON_BOOT` enabled, the server runs Phase 2, 3, 4, 5, 6, 8 and 9 suites in order.
 
-**Expected from source counts:** 16, 41, 30 and 12 `TestKit.it` cases respectively (99 total by the end
-of Phase 5). These are written cases, not executed tests. `TestKit.report()` runs after each suite and
-shares one counter, so an all-passing boot should report cumulative totals of 16/16, 57/57, 87/87 and
-99/99. Record the actual Output verbatim; these expected totals are not a recorded result.
+**Expected from source counts:** 16, 41, 30, 12, 64, 11 and 11 `TestKit.it` cases respectively (185 total).
+`TestKit.report()` shares one counter, so an all-passing boot reports cumulative totals of 16/16, 57/57,
+87/87, 101/101, 163/163, 174/174 and 185/185. The same suites were last executed in Studio edit mode via
+`run-in-roblox`, where they printed `passed=185 failed=0`. `tools/uicheck.server.lua` also constructs the
+lobby, world selector, shop, collection, customisation, unlock reveal, progress, leaderboard and results card
+in edit mode and asserts profile text, daily states, lock states, offer disclosure, cosmetics, board rows and
+the progression line. **This is still not a
+Play-mode sign-off:** record the Play Output verbatim below and tick the manual checks.
 
 | # | Assertion group | Expected | Pass |
 |---|---|---|---|
@@ -102,7 +106,7 @@ Do these in one Play session unless stated. Mark F (fail) with a one-line note.
 | C11 | Collection preview lifecycle | Open/close several species details and navigate away | Preview rotates; live count stays ≤4 and leases release on close, hide or removal | [ ] |
 | C12 | Honest empty states | Open Collection, Customise and Shop | No ownership, offer, purchase or persistence is implied; selected shop tab remains on revisit | [ ] |
 | C13 | Run-start response | Start a run; test refusal and a non-responsive start | Server acceptance waits for course initialization; refusal/timeout is visible and retry is possible | [ ] |
-| C14 | Session accessibility controls | Toggle reduced motion and text scale, then revisit Settings | UI transitions, camera shake, direct flashes and pickup sparkles are suppressed; text scaling applies for this session only. Ambient/character motion still needs accessibility review | [ ] |
+| C14 | Session accessibility controls | Toggle reduced motion and text scale, then revisit Settings | UI transitions, camera shake, direct flashes and pickup sparkles are suppressed; text scaling applies immediately and both choices survive a rejoin when the profile is persistent. Ambient/character motion still needs accessibility review | [ ] |
 | C15 | Responsive screen reflow | Resize between compact portrait, compact landscape and expanded; visit every implemented screen | Layout APIs refresh; catalogue columns and content remain inside the safe frame; rendered behavior is recorded, not inferred from source | [ ] |
 
 ---
@@ -127,8 +131,9 @@ These are known and must not be logged as bugs:
 
 - Output warnings from Roblox's default `PlayerModule` about a missing character. The game runs with
   `CharacterAutoLoads = false` and a scriptable camera; the warnings are harmless.
-- Acorns do not explode into particles on pickup. There is no VFX system until Phase 9 (`docs/10` B12).
-- No sound at all. Audio is Phase 9.
+- Acorns sparkle, but there are no speed lines or unlock radial and the per-tier emitter caps are static
+  safety ceilings, not measured performance (`docs/10` B12).
+- No sound at all. The Phase 9 catalogue names 34 cues and 6 tracks, but every `assetId` is `0`.
 - Score is `rows × 10 + acorn value` and is not yet tuned (README known issue 7).
 
 ---

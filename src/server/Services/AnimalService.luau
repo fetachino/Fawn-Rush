@@ -40,6 +40,7 @@ function AnimalService.grantChallenge(player, animalId: string)
 		local success, unlockReason = grantToProfile(profile, animalId, os.time())
 		if not success then return false, unlockReason end
 		granted = true
+		return true
 	end)
 	return ok and granted, reason
 end
@@ -52,7 +53,9 @@ function AnimalService.processRun(player, run)
 		if not profile.animals.owned[animalId]
 			and AnimalUnlockRules.challengeSatisfied(animalId, run, profile.stats.weeklyMissionClaims) then
 			local granted = AnimalService.grantChallenge(player, animalId)
-			if granted then newlyUnlocked[#newlyUnlocked + 1] = animalId end
+			if granted then
+				newlyUnlocked[#newlyUnlocked + 1] = animalId
+			end
 		end
 	end
 	run.unlockedAnimals = newlyUnlocked
@@ -67,6 +70,7 @@ function AnimalService.select(player, animalId: string)
 		end
 		profile.animals.selected = animalId
 		selected = true
+		return true
 	end)
 	return ok and selected, reason
 end

@@ -21,12 +21,16 @@ local RunService = require(script.Parent.Services.RunService)
 local ZoneService = require(script.Parent.Services.ZoneService)
 local PlayerDataService = require(script.Parent.Services.PlayerDataService)
 local CurrencyService = require(script.Parent.Services.CurrencyService)
+local MonetizationService = require(script.Parent.Services.MonetizationService)
 local ProgressionService = require(script.Parent.Services.ProgressionService)
 local MissionService = require(script.Parent.Services.MissionService)
 local LoginRewardService = require(script.Parent.Services.LoginRewardService)
 local AnimalService = require(script.Parent.Services.AnimalService)
 local AchievementService = require(script.Parent.Services.AchievementService)
+local InventoryService = require(script.Parent.Services.InventoryService)
+local SocialService = require(script.Parent.Services.SocialService)
 local ProfileRequestRules = require(Shared.Progression.ProfileRequestRules)
+local SettingsRules = require(Shared.Progression.SettingsRules)
 local LobbyBuilder = require(script.Parent.Builders.LobbyBuilder)
 
 Remotes.initServer()
@@ -35,6 +39,7 @@ Logger.info("Boot", "Remotes initialised")
 local registry = ServiceRegistry.new()
 registry:register("PlayerData", PlayerDataService, 5)
 registry:register("Currency", CurrencyService, 10)
+registry:register("Monetization", MonetizationService, 12)
 registry:register("Progression", ProgressionService, 15)
 registry:register("Missions", MissionService, 25)
 registry:register("LoginRewards", LoginRewardService, 35)
@@ -43,6 +48,7 @@ registry:register("Achievements", AchievementService, 55)
 registry:register("Environment", EnvironmentService, 60)
 registry:register("Lobby", LobbyBuilder, 65)
 registry:register("Presence", PresenceService, 70)
+registry:register("Social", SocialService, 75)
 registry:register("Run", RunService, 90)
 registry:initAll()
 registry:startAll()
@@ -53,6 +59,7 @@ RunService.events.runEnded:Connect(ProgressionService.processRun)
 RunService.events.runEnded:Connect(MissionService.recordRun)
 RunService.events.runEnded:Connect(AnimalService.processRun)
 RunService.events.runEnded:Connect(AchievementService.evaluate)
+RunService.events.runEnded:Connect(SocialService.recordRun)
 RunService.events.runEnded:Connect(function(player)
 	PlayerDataService.pushSync(player)
 end)
@@ -137,6 +144,13 @@ local function sendProgressionResult(player, payload)
 	if remote then remote:FireClient(player, payload) end
 end
 
+local leaderboardRequest = Remotes.get(Net.REMOTES.LeaderboardRequest)
+if leaderboardRequest then
+	RemoteGate.bind(leaderboardRequest, Net.REMOTES.LeaderboardRequest, Net.RATE.LeaderboardRequest, 8, function(player, payload)
+		task.spawn(SocialService.request, player, payload)
+	end)
+end
+
 local profileRequest = Remotes.get(Net.REMOTES.ProfileRequest)
 if profileRequest then
 	RemoteGate.bind(profileRequest, Net.REMOTES.ProfileRequest, Net.RATE.ProfileRequest, 6, function(player, payload)
@@ -163,9 +177,20 @@ if profileRequest then
 			if success then AnimalService.evaluatePersistent(player) end
 		elseif request.action == "claim_achievements_ready" then
 			success, reason = AchievementService.claimReady(player)
+		elseif request.action == "update_settings" then
+			success, reason = PlayerDataService.mutate(player, "update_settings", function(profile)
+				SettingsRules.apply(profile, request.reducedMotion, request.textScale)
+				return true
+			end)
 		end
 		if request.action == "unlock_animal" then
 			success, reason = AnimalService.unlockPurchase(player, request.id)
+		elseif request.action == "select_animal" then
+			success, reason = AnimalService.select(player, request.id)
+		elseif request.action == "buy_cosmetic" then
+			success, reason = InventoryService.purchase(player, request.id)
+		elseif request.action == "equip_cosmetic" then
+			success, reason = InventoryService.equip(player, request.slot, request.id)
 		end
 		sendProgressionResult(player, {
 			requestId = request.requestId, action = request.action,
@@ -194,6 +219,8 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	RunService.playerRemoving(player)
 	PlayerDataService.playerRemoving(player)
+	MonetizationService.forget(player)
+	SocialService.forget(player)
 	ZoneService.release(player)
 	RemoteGate.clear(player)
 	startRequestResults[player] = nil

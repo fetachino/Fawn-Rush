@@ -10,17 +10,19 @@ A multiplayer Roblox game about small animals crossing very dangerous places.
 | Platform | Roblox (PC, mobile, tablet, console) |
 | Primary device | Touch, landscape |
 | Engine | Roblox Luau, Rojo 7 source layout |
-| Status | **Phase 5 — UI foundations implemented; phase partial; Studio verification pending** |
-| Code | Roblox Luau source + `default.project.json`. Written for Studio but never run there — see "Testing instructions" |
+| Status | **Phase 6 — server progression implemented and tested; client profile mirror, lobby level/currency readout, daily claim and live world locks wired; no Play-mode verification** |
+| Code | Roblox Luau source + `default.project.json`. The five server test suites have been executed in Studio edit mode; gameplay, UI and rendered layout have not been Play-tested |
 | Mandatory scope | 48 tracked requirements across Prompts B, C, D, E — see [Requirements Register](docs/10_REQUIREMENTS_REGISTER.md) |
 
 ---
 
 ## What is built
 
-A Roblox source project with gameplay, five world profiles, and partial UI foundations. **Nothing has
-been executed in Roblox Studio.** Phase labels distinguish source-built work from Studio-verified work;
-these tables describe implementation intent, not observed runtime behaviour.
+A Roblox source project with gameplay, five world profiles, partial UI foundations, and a
+server-authoritative Phase 6 progression backend, a Phase 7 inventory/customisation slice and a Phase 8
+receipt core plus global/weekly leaderboards, and an explicit audio/VFX budget slice with no invented assets. The seven TestKit suites (185 cases) have been executed in Roblox Studio edit mode and pass. **No Play-mode session has been recorded**: the lobby,
+HUD, results card, client controllers and rendered layout remain human-verification work. Phase labels
+distinguish source-built work from Studio-verified work.
 
 | Phase 2 requirement | State |
 |---|---|
@@ -31,7 +33,7 @@ these tables describe implementation intent, not observed runtime behaviour.
 | Four functional traffic lanes | 1–3 lane corridors, four vehicle archetypes, both directions |
 | Cars at different speeds | 9–18 studs/s base × per-type multiplier × per-lane jitter |
 | Collision detection | Server-authoritative swept overlap against closed-form traffic |
-| Run acorns | Generated per chunk and credited to the current run by the server; not account currency and not saved |
+| Run acorns | Generated per chunk and credited to the current run by the server; at run end the run total is granted to the saved account, capped by `MAX_RUN_ACORN_REWARD` |
 | Distance counter | HUD, metres, server-derived |
 | Score system | `rows × 10 + acorn value`, computed only on the server |
 | Death and restart flow | Impact freeze → results card → Retry or Lobby, under 2.5 s |
@@ -65,8 +67,9 @@ these tables describe implementation intent, not observed runtime behaviour.
 | Neon Night | Wet neon boulevard, holo signage, fastest traffic | 15–25, 700 rows | Light Shard |
 
 All five use the same schema and simulation. World profiles and selection UI are implemented in source;
-visual distinction and gameplay remain unverified. Unlock requirements are previewed but not enforced
-until a real profile and progression service exist.
+visual distinction and gameplay remain unverified. Unlock requirements are now enforced by the server
+against the saved profile (`WORLD_UNLOCK_ENFORCED = true`); the client world selector still reads static
+config instead of the live profile snapshot.
 
 **Phase 5 foundations added**
 
@@ -75,15 +78,37 @@ until a real profile and progression service exist.
 - Lobby, world selection, collection catalogue, customization shell, shop shell, settings, HUD and results
   screens. Every implemented screen has viewport- and text-scale-driven reflow wired through `UIController`; menus assign
   initial gamepad focus, and run-start failures show a button state plus a non-overlapping inline reason.
-- Studio-boot Phase 5 design and geometry tests are wired in, but have not run. HUD rectangles come from a
-  shared helper and do not establish rendered Studio geometry or cutout behavior. The touch camera FOV remains
-  70 pending Studio sightline calibration so lateral hazard visibility is not reduced speculatively.
+- The Phase 5 design and geometry suite is wired into the boot chain and has been executed. HUD rectangles
+  come from a shared helper and do not establish rendered Studio geometry or cutout behavior. The touch
+  camera FOV remains 70 pending Studio sightline calibration so lateral hazard visibility is not reduced
+  speculatively.
 
 These are foundations, not a completed Phase 5. B3 is source-built for all currently implemented screens,
-but no layout or device behavior has been Studio-verified. **Still disconnected or incomplete:** persistent
-currency, ownership, equipping, cosmetic inventory, offers, purchases, odds, missions, rewards, pause, profile
-persistence, audio, and the rest of the planned UI screens. Lobby and collection previews use procedural
-rigs; no uploaded mesh IDs are configured. Phase 6 and Phase 8 work has not started.
+but no layout or device behavior has been Studio-verified. Lobby and collection previews use procedural
+rigs; no uploaded mesh IDs are configured.
+
+**Phase 6 server progression added**
+
+| System | State |
+|---|---|
+| Profile store | Schema v2 with v1 migration, validation, session lease, retry ladder and autosave. The adapter fails closed on live servers when DataStore is unavailable. |
+| XP and levels | Shared curve to level 100; per-source and per-run XP caps; level-up acorn reward; server-only awarding. |
+| Currency | One acorn ledger for grants and spends, with earned/spent totals, caps and server-only sources. |
+| Missions | Three daily and five weekly missions, UTC rotation, archived unclaimed rewards, exactly-once claims. |
+| Achievements | 34 definitions across six metrics, evaluated on profile load and run end, exactly-once claims. |
+| Daily rewards | Seven-slot cycle; a missed day does not reset the streak; one claim per UTC day. |
+| World unlocks | Server-enforced from the saved profile; runs and XP-gated worlds are refused before they start. |
+| Studio persistence | When an unpublished place cannot reach DataStore, Studio uses an explicitly guarded in-memory store so Play sessions remain testable. It never applies to a live server. |
+
+The backend is covered by 64 Phase 6 tests, 11 Phase 8 leaderboard tests and 11 Phase 9 audio/VFX tests (185 total across seven suites), all executed in Studio edit mode.
+**The client is now partly wired:** `ProfileController` mirrors `ProfileSync` and sends the legal profile
+requests; the lobby shows level, account acorns, the daily claim and an XP bar; the world selector reads the
+live unlock state; and the results card shows saved XP, level-ups and best-run state. The Phase 7 slice adds animal/cosmetic ownership, equipping, 58 cosmetics and seven unlock
+reveals. The Tasks screen exposes missions, achievements and the seven-day list; reduced motion/text
+size persist. Still missing: calendar form and a full profile screen; cosmetic meshes, loadouts, real
+audio, live offers/purchases, odds, pause and the rest of the planned screens. Phase 8's receipt core
+and shop are source-built, but every platform id is `0`. Phase 9's audio catalogue is complete but
+explicitly silent until owner-supplied asset ids exist.
 
 ---
 
@@ -145,21 +170,32 @@ to start a run.
 
 ### Automated tests (run automatically in Studio)
 
-On server boot in Studio, `src/server/Tests/Phase2Tests.luau` prints to the **Output** window. The
-block below is the **expected** shape of that output, not a recording — it has never been run:
+On server boot in Studio with `RUN_TESTS_ON_BOOT = true`, the server runs the Phase 2, 3, 4, 5 and 6
+suites in order and prints their results to the **Output** window. The suites can also be run without
+pressing Play, via `run-in-roblox` in Studio edit mode:
 
-```
-[tests] -- Rng determinism
-  ok    same seed produces the same sequence
-  ...
-[tests] generated 50 chunks in <measured ms> ms (<retry count> needed a retry)
-[tests] PASSED 16/16
-[tests] PASSED 57/57
-[tests] PASSED 87/87
-[tests] PASSED 99/99
+```powershell
+cd C:\path\to\Fawn-Rush
+rojo build default.project.json -o FawnRush.rbxl
+run-in-roblox --place FawnRush.rbxl --script tools/runtests.server.lua
 ```
 
-What the suite proves:
+`tools/runtests.server.lua` requires the six suite modules and prints one final line. The last recorded run in
+this working tree (2026-11-25) printed:
+
+```
+[runner] FINAL passed=185 failed=0
+```
+
+Because `TestKit` uses one shared counter, the per-suite cumulative totals are 16, 57, 87, 101, 163, 174 and 185.
+This is a real execution, but it is **edit-mode module testing**, not a Play session: client scripts and
+`Bootstrap.server.luau` do not run under `run-in-roblox`. `tools/bootcheck.server.lua` separately initialised the
+service registry and exercised the profile store (`[boot] ok=true`, all 15 remotes present, second-server
+load refused as `session_locked`, owner save succeeded). `tools/uicheck.server.lua` constructs the lobby and
+world selector in edit mode and asserts their profile text, daily states and lock states; it cannot click,
+render a frame or run `LocalPlayer`, so Play-mode boot, UI and rendered behaviour remain unverified.
+
+What the suites prove:
 
 - The RNG is deterministic for a seed and diverges between seeds (server/client agreement).
 - Tile ↔ world conversion and bounds are exact.
@@ -169,12 +205,9 @@ What the suite proves:
   same lane is *accepted*.
 - 50 generated chunks: every one validates, every lane clears the headway floor, no corridor exceeds
   three lanes, every chunk starts and ends on a safe median.
-
-`src/server/Tests/Phase3Tests.luau` then adds 41 cases; `Phase4Tests.luau` adds 30 world and asset-contract
-cases; `Phase5Tests.luau` adds 12 UI-token, HUD-geometry, preview-budget and catalogue cases. The four suites
-contain 99 `TestKit.it` cases in total (16 + 41 + 30 + 12). `TestKit.report()` runs after each suite and
-uses one shared counter, so an all-passing boot reports cumulative totals of 16/16, 57/57, 87/87 and 99/99.
-These are expected source-derived totals, not a recorded run. **Written, not executed.**
+- Phase 6: schema defaults/validation/migration, XP caps, currency arithmetic, the full daily-reward
+  cycle including the seventh slot, mission rotation/claims, achievement metrics, session-lease
+  transforms and the request envelope.
 
 Turn them off with `RUN_TESTS_ON_BOOT = false` in `src/shared/Config/GameConfig.luau`.
 
@@ -208,6 +241,10 @@ Run through this in order. Each line is something you can see or feel.
 14. **Two players** — `Test → Clients and Servers → 2 Players`, press Play. Both run simultaneously
     without interfering; each has their own strip.
 
+Phase 6 server features (account XP, saved acorns, daily rewards, missions, achievements) do **not**
+appear in this checklist yet: the client does not consume the profile remotes, so there is nothing to
+observe on screen. The server-side behaviour is covered by the executed suites above, not by Play.
+
 ---
 
 ## Controls
@@ -233,8 +270,9 @@ The runtime is mapped by `default.project.json`: shared modules to `ReplicatedSt
 `client/UI`; there is no `UIRoot.luau`. Test suites live in `src/server/Tests`, and are booted from
 `src/server/Bootstrap.server.luau` only when Studio is running with `RUN_TESTS_ON_BOOT` enabled.
 
-The source tree does not include a root `tests/` directory, a `rokit.toml`, `index.html`, profile or purchase
-services, or the planned screens that are not listed in the file-tree document.
+The source tree includes `rokit.toml` and the Phase 6 profile services. It does not include a root `tests/`
+directory, `index.html`, purchase services, or the planned screens that are not listed in the file-tree
+document.
 
 ---
 
@@ -242,38 +280,48 @@ services, or the planned screens that are not listed in the file-tree document.
 
 Honest list. These are real limitations of this slice.
 
-1. **Nothing has been executed yet.** No Roblox Studio, Luau, Blender or Python runtime was available
-   for this review. Four suites contain 99 written test cases (16 + 41 + 30 + 12); none has run. Start
+1. **Edit-mode tests have run; Play has not.** The seven suites (185 cases) pass under `run-in-roblox`,
+   and a manual boot harness started the services and exercised the profile store. No human has pressed
+   Play, so the lobby, HUD, results card, client controllers and rendered layout are unverified. Start
    with `docs/11` and then the Phase 5 UI checklist in `docs/12`.
-2. **No persistence or account currency.** Score and best distance are session/run data; acorns are a
-   current-run tally, not a saved balance. Phase 6 profile and currency services are planned, not present;
-   the `BindToClose` hook does not save data.
-3. **Presence is built but unseen.** The server builds one stationary animal per player and every
-   client filters it through `PresenceRules` (own model hidden, in-run hidden). The rule is
-   covered by written source tests that are still unexecuted; whether it reads correctly on screen is a
-   Studio check (`docs/12` S3).
-4. **The fairness proof is a sample, not a theorem.** The validator proves a survivable path exists for
+2. **Leaderboard scope is limited.** Global and weekly top-10 boards read through a 60 s cache; Friends and
+   Personal tabs, animal icons/nameplates and a pinned rank for players outside the top 10 are not built.
+   Friends would need a platform friends API and a privacy decision.
+3. **Persistence is server-built; only part of it is visible.** Profiles, XP, saved acorns, missions,
+   achievements, daily rewards and accessibility settings are implemented and tested. The lobby consumes
+   `ProfileSync` to show level, acorns and the daily claim, the world selector reads live unlock state, the
+   results card shows XP/level-ups with a headline animation, and the Tasks screen exposes missions,
+   achievements and the seven-day list. The calendar form, some reward detail and all rendered checks are
+   still Play work. In an unpublished Studio
+   place, DataStore is unavailable and the server deliberately falls back to in-memory profiles for that
+   Play session only; live servers fail closed instead.
+4. **Presence is built and its rule is tested, but it is unseen.** The server builds one stationary
+   animal per player and every client filters it through `PresenceRules` (own model hidden, in-run
+   hidden). Whether it reads correctly on screen remains a Studio check (`docs/12` S3).
+5. **The fairness proof is a sample, not a theorem.** The validator proves a survivable path exists for
    the traffic phase at the chunk's entry time. It does not prove survivability for *every* possible
    entry phase. The retry ladder and the guaranteed template cover the remainder; a full phase-space
    proof is Phase 10 work.
-5. **Traffic is rendered by the client.** A modified client can hide vehicles from its own screen but
+6. **Traffic is rendered by the client.** A modified client can hide vehicles from its own screen but
    cannot avoid them: the server judges collision from the same lane data.
-6. **Roblox's default camera scripts may log warnings** because there is no `Humanoid` character
+7. **Roblox's default camera scripts may log warnings** because there is no `Humanoid` character
    (`CharacterAutoLoads = false`). Our camera is scriptable and unaffected; the warnings are noise.
-7. **Score is untuned.** `rows × 10 + acorn value` is the Phase 1 formula; the weights need a playtest
+8. **Score is untuned.** `rows × 10 + acorn value` is the Phase 1 formula; the weights need a playtest
    pass in Phase 3.
-8. **All art is procedural.** Deer and vehicles are built from parts and labelled temporary in
+9. **All art is procedural.** Deer and vehicles are built from parts and labelled temporary in
    `docs/06_ASSET_PRODUCTION_PLAN.md` §9. Blender meshes are Phase 4.
-9. **No streaming.** `StreamingEnabled` remains off: run zones are client-built, and the Phase 4 worlds
+10. **No streaming.** `StreamingEnabled` remains off: run zones are client-built, and the Phase 4 worlds
    have not been measured with streaming enabled. Reconsider only after a Studio integration check.
-10. **No audio and no pause service.** Audio is Phase 9; pausing, mission UI and profile-backed settings
-    remain disconnected. Jump, near misses and combos exist; they are silent.
-11. **Five worlds, one look each — unseen.** Each has its own palette, lighting rig, scenery kit and
+11. **No audio and no pause service.** The Phase 9 catalogue names 34 cues and 6 tracks, but every
+    `assetId` is `0`, so the directors deliberately play nothing; no audio has been licensed or uploaded.
+    Pausing remains. Reduced motion/text size save to the profile; audio volume and graphics tier do not
+    exist yet. Jump, near misses and combos are silent.
+12. **Five worlds, one look each — unseen.** Each has its own palette, lighting rig, scenery kit and
     ambient effect, but no one has watched them. Distinctness is a Studio question (`docs/12` S10).
-12. **Blender assets are definitions plus exporters, not files.** No `.blend` or `.fbx` exports were
+13. **Blender assets are definitions plus exporters, not files.** No `.blend` or `.fbx` exports were
     generated; Blender and Python were unavailable. Asset IDs remain empty. Run the documented exporters
     on a suitable workstation before importing any authored mesh.
-13. **Ambient VFX are unmeasured.** One emitter per world, rate-capped by graphics tier — but the low
+14. **Ambient VFX are unmeasured.** One emitter per world, rate-capped by graphics tier — but the low
     tier has never been profiled (`docs/12` S11).
 
 ---
@@ -286,18 +334,19 @@ with one of four statuses — `Pending`, `Partial`, `Built`, `Verified`.
 
 | Prompt | Items | Closed by | Now |
 |---|---|---|---|
-| B — Premium visuals & UX | 12 | Phase 5 (with 3, 4, 7, 9) | 6 built · 5 partial · 1 pending |
-| C — Progression & retention | 12 | Phase 6 (with 4, 7, 8) | 0 built · 2 partial · 10 pending |
-| D — Monetization | 13 | Phase 8 | 13 pending |
+| B — Premium visuals & UX | 12 | Phase 5 (with 3, 4, 7, 9) | 6 built · 6 partial · 0 pending |
+| C — Progression & retention | 12 | Phase 6 (with 4, 7, 8) | 0 built · 10 partial · 2 pending |
+| D — Monetization | 13 | Phase 8 | 0 built · 7 partial · 6 pending |
 | E — QA & polish | 11 | Phase 10, gated every phase | 0 built · 3 partial · 8 pending |
 
-**Current rollup: 6 Built · 10 Partial · 32 Pending · 0 Verified.** Nothing in the game has been executed in Roblox Studio. `Built` in
-the register means reviewed source implementation only; it does not mean Studio-verified.
+**Current rollup: 6 Built · 26 Partial · 16 Pending · 0 Verified.** Server test suites have been executed,
+but no phase has been Play-verified. `Built` in the register means reviewed source implementation only;
+it does not mean Studio-verified.
 
 **Studio integration gate.** `docs/11_PHASE2_VERIFICATION.md` is the rolling Studio gate, not a per-phase
-blocker (`docs/08` "Development posture"). It runs four suites (99 written test cases, 0 run), the
-manual checklists, device/multiplayer matrix and defect log. Phase 5 UI checks are in `docs/12`. Release
-still requires zero open S1/S2 defects.
+blocker (`docs/08` "Development posture"). Its automated portion is seven suites (185 cases, last run
+185/185); the manual checklists, device/multiplayer matrix and defect log are still outstanding. Phase 5
+UI checks are in `docs/12`. Release still requires zero open S1/S2 defects.
 
 ---
 
@@ -320,6 +369,8 @@ The Phase 1 design set in [`docs/`](docs/) is still authoritative, extended by t
 | [10 — Requirements Register](docs/10_REQUIREMENTS_REGISTER.md) | All 48 Prompt B–E line items, phase assignment, status, acceptance |
 | [11 — Studio Integration Gate](docs/11_PHASE2_VERIFICATION.md) | Rolling Studio checks, defect log and sign-off |
 | [12 — Studio Handoff](docs/12_STUDIO_HANDOFF.md) | Windows setup, launch, and every open Studio-only issue |
+| [Known Limitations](docs/KNOWN_LIMITATIONS.md) | Honest evidence levels, external blockers and unproven surfaces |
+| [Release Checklist](docs/RELEASE_CHECKLIST.md) | Phase 10 go/no-go; currently NO-GO pending Play/live gates |
 | [Blender Pipeline](assets/blender/README.md) | Asset conventions, the two exporters, import procedure |
 | [CHANGELOG](CHANGELOG.md) | What each phase changed, including deviations |
 
